@@ -82,7 +82,7 @@
         <nav class="flex flex-wrap items-center gap-1">
           <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition bg-blue-600 text-white">Analiz Paneli</button>
           <button onclick="switchTab('yearly')" id="nav-yearly" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Yıllara Göre</button>
-          <button onclick="switchTab('turkiye')" id="nav-turkiye" class="nav-btn hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Türkiye Verileri</button>
+          <button onclick="switchTab('turkiye')" id="nav-turkiye" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Türkiye Verileri</button>
           <button onclick="switchTab('upload')" id="nav-upload" class="nav-btn hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Excel Yükle</button>
           <button onclick="switchTab('years')" id="nav-years" class="nav-btn hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Yıllar</button>
           <button onclick="switchTab('users')" id="nav-users" class="nav-btn hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Kullanıcılar</button>
@@ -368,7 +368,7 @@
                   <th class="py-2.5 px-3 text-right">Din (D)</th>
                   <th class="py-2.5 px-3 text-right">Y. Dil (D)</th>
                   <th class="py-2.5 px-3 text-right">Top. Doğru</th>
-                  <th class="py-2.5 px-3 text-right">İşlem</th>
+                  <th id="turkiye-actions-th" class="py-2.5 px-3 text-right">İşlem</th>
                 </tr>
               </thead>
               <tbody id="turkiye-tbody" class="divide-y divide-slate-100"></tbody>
@@ -730,7 +730,9 @@
       document.getElementById('user-badge-text').textContent = `${user.kurum_adi || user.kullanici_adi} (${roleLabel})`;
 
       const isAdmin = user.rol === 'admin';
-      document.getElementById('nav-turkiye').classList.toggle('hidden', !isAdmin);
+      document.getElementById('nav-turkiye').classList.remove('hidden');
+      document.getElementById('turkiye-form').classList.toggle('hidden', !isAdmin);
+      document.getElementById('turkiye-actions-th').classList.toggle('hidden', !isAdmin);
       document.getElementById('nav-upload').classList.toggle('hidden', !isAdmin);
       document.getElementById('nav-years').classList.toggle('hidden', !isAdmin);
       document.getElementById('nav-users').classList.toggle('hidden', !isAdmin);
@@ -1223,8 +1225,13 @@
     // TURKIYE LGS VERILERI MANAGEMENT (ADMIN - DOĞRU ORTALAMALARI)
     // =========================================================================
     function renderTurkiyeTable() {
+      const isAdmin = CURRENT_USER && CURRENT_USER.rol === 'admin';
+      document.getElementById('turkiye-form').classList.toggle('hidden', !isAdmin);
+      document.getElementById('turkiye-actions-th').classList.toggle('hidden', !isAdmin);
+
       const tbody = document.getElementById('turkiye-tbody');
       const list = [...TURKIYE_DATA].sort((a, b) => Number(b.yil) - Number(a.yil));
+      const colSpan = isAdmin ? 10 : 9;
       tbody.innerHTML = list.length ? list.map(t => `
         <tr class="hover:bg-slate-50">
           <td class="py-2.5 px-3 font-bold text-slate-900">${t.yil}</td>
@@ -1236,15 +1243,17 @@
           <td class="py-2.5 px-3 text-right">${Number(t.din || 0).toFixed(2)}</td>
           <td class="py-2.5 px-3 text-right">${Number(t.ydil || 0).toFixed(2)}</td>
           <td class="py-2.5 px-3 text-right font-semibold text-amber-600">${Number(t.toplam_net || 0).toFixed(2)}</td>
+          ${isAdmin ? `
           <td class="py-2.5 px-3 text-right whitespace-nowrap">
             <button onclick="editTurkiyeRow(${t.yil})" class="text-blue-600 hover:text-blue-800 text-xs font-medium mr-3">Düzenle</button>
             <button onclick="deleteTurkiyeRow(${t.yil})" class="text-rose-600 hover:text-rose-800 text-xs font-medium">Sil</button>
-          </td>
+          </td>` : ''}
         </tr>
-      `).join('') : `<tr><td colspan="10" class="py-8 text-center text-slate-400">Henüz Türkiye LGS doğru ortalaması girilmemiş.</td></tr>`;
+      `).join('') : `<tr><td colspan="${colSpan}" class="py-8 text-center text-slate-400">Henüz Türkiye LGS doğru ortalaması girilmemiş.</td></tr>`;
     }
 
     function editTurkiyeRow(yil) {
+      if (!CURRENT_USER || CURRENT_USER.rol !== 'admin') return;
       const t = TURKIYE_DATA.find(x => Number(x.yil) === Number(yil));
       if (!t) return;
       document.getElementById('tr-yil').value = t.yil;
@@ -1259,6 +1268,10 @@
 
     document.getElementById('turkiye-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!CURRENT_USER || CURRENT_USER.rol !== 'admin') {
+        showToast('Bu işlem için admin yetkisi gerekir.', 'warning');
+        return;
+      }
       const yil = Number(document.getElementById('tr-yil').value);
       const tr = Number(document.getElementById('tr-tr').value) || 0;
       const mat = Number(document.getElementById('tr-mat').value) || 0;
@@ -1293,6 +1306,10 @@
     });
 
     async function deleteTurkiyeRow(yil) {
+      if (!CURRENT_USER || CURRENT_USER.rol !== 'admin') {
+        showToast('Bu işlem için admin yetkisi gerekir.', 'warning');
+        return;
+      }
       if (!confirm(`${yil} yılına ait Türkiye LGS doğru ortalamalarını silmek istediğinize emin misiniz?`)) return;
       try {
         if (sb) {
