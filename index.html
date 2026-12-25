@@ -923,29 +923,72 @@
 
     function renderCharts() {
       const year = Number(document.getElementById('filter-year').value);
+      const selectedDist = document.getElementById('filter-district').value;
+      const selectedSchool = document.getElementById('filter-school').value;
       const trRow = TURKIYE_DATA.find(t => Number(t.yil) === year) || null;
 
-      // Subject averages (Doğru sayısı)
-      const subjects = [
-        { label: 'Türkçe', val: avgOf(FILTERED_DATA, r => r.tr?.d), trVal: trRow ? Number(trRow.tr || 0) : null },
-        { label: 'Matematik', val: avgOf(FILTERED_DATA, r => r.mat?.d), trVal: trRow ? Number(trRow.mat || 0) : null },
-        { label: 'Fen', val: avgOf(FILTERED_DATA, r => r.fen?.d), trVal: trRow ? Number(trRow.fen || 0) : null },
-        { label: 'İnkılap', val: avgOf(FILTERED_DATA, r => r.ink?.d), trVal: trRow ? Number(trRow.ink || 0) : null },
-        { label: 'Din K.', val: avgOf(FILTERED_DATA, r => r.din?.d), trVal: trRow ? Number(trRow.din || 0) : null },
-        { label: 'Y. Dil', val: avgOf(FILTERED_DATA, r => r.ydil?.d), trVal: trRow ? Number(trRow.ydil || 0) : null }
+      // Seçili yıla ait tüm il verisi (il ve ilçe karşılaştırmaları için)
+      const yearAllData = EXAM_DATA.filter(r => Number(r.yil) === year);
+
+      // Okul seçiliyse bağlı olduğu ilçeyi tespit et
+      let targetDist = selectedDist !== 'ALL' ? selectedDist : null;
+      if (!targetDist && selectedSchool !== 'ALL' && FILTERED_DATA.length > 0) {
+        targetDist = FILTERED_DATA[0].ilce || null;
+      }
+
+      const subjectKeys = [
+        { label: 'Türkçe', key: 'tr' },
+        { label: 'Matematik', key: 'mat' },
+        { label: 'Fen', key: 'fen' },
+        { label: 'İnkılap', key: 'ink' },
+        { label: 'Din K.', key: 'din' },
+        { label: 'Y. Dil', key: 'ydil' }
       ];
 
-      const subjectDatasets = [{
-        label: 'Seçili Ortalama Doğru',
-        data: subjects.map(s => Number(s.val.toFixed(2))),
+      const subjectDatasets = [];
+
+      // 1. Seçili veri (Okul / İlçe / İl)
+      let mainLabel = 'Rize İl Ort.';
+      if (selectedSchool !== 'ALL') {
+        mainLabel = selectedSchool;
+      } else if (selectedDist !== 'ALL') {
+        mainLabel = `${selectedDist} Ort.`;
+      }
+      subjectDatasets.push({
+        label: mainLabel,
+        data: subjectKeys.map(s => Number(avgOf(FILTERED_DATA, r => r[s.key]?.d).toFixed(2))),
         backgroundColor: '#2563eb',
         borderRadius: 6
-      }];
+      });
 
+      // 2. Okul seçiliyse bağlı olduğu İlçe Ortalaması
+      if (selectedSchool !== 'ALL' && targetDist) {
+        const distData = yearAllData.filter(r => String(r.ilce || '').toUpperCase() === String(targetDist).toUpperCase());
+        if (distData.length > 0) {
+          subjectDatasets.push({
+            label: `${targetDist} İlçe Ort.`,
+            data: subjectKeys.map(s => Number(avgOf(distData, r => r[s.key]?.d).toFixed(2))),
+            backgroundColor: '#f59e0b',
+            borderRadius: 6
+          });
+        }
+      }
+
+      // 3. İlçe veya Okul seçiliyse Rize İl Ortalaması
+      if ((selectedDist !== 'ALL' || selectedSchool !== 'ALL') && yearAllData.length > 0) {
+        subjectDatasets.push({
+          label: 'Rize İl Ort.',
+          data: subjectKeys.map(s => Number(avgOf(yearAllData, r => r[s.key]?.d).toFixed(2))),
+          backgroundColor: '#10b981',
+          borderRadius: 6
+        });
+      }
+
+      // 4. Türkiye Ortalaması (her durumda varsa göster)
       if (trRow) {
         subjectDatasets.push({
           label: `${year} Türkiye Ort.`,
-          data: subjects.map(s => Number((s.trVal || 0).toFixed(2))),
+          data: subjectKeys.map(s => Number(Number(trRow[s.key] || 0).toFixed(2))),
           backgroundColor: '#dc2626',
           borderRadius: 6
         });
@@ -955,13 +998,13 @@
       chartSubjects = new Chart(document.getElementById('chart-subjects'), {
         type: 'bar',
         data: {
-          labels: subjects.map(s => s.label),
+          labels: subjectKeys.map(s => s.label),
           datasets: subjectDatasets
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: !!trRow } },
+          plugins: { legend: { display: subjectDatasets.length > 1 } },
           scales: { y: { beginAtZero: true } }
         }
       });
