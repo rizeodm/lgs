@@ -82,6 +82,7 @@
         <nav class="flex flex-wrap items-center gap-1">
           <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition bg-blue-600 text-white">Analiz Paneli</button>
           <button onclick="switchTab('yearly')" id="nav-yearly" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Yıllara Göre</button>
+          <button onclick="switchTab('turkiye')" id="nav-turkiye" class="nav-btn hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Türkiye Verileri</button>
           <button onclick="switchTab('upload')" id="nav-upload" class="nav-btn hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Excel Yükle</button>
           <button onclick="switchTab('years')" id="nav-years" class="nav-btn hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Yıllar</button>
           <button onclick="switchTab('users')" id="nav-users" class="nav-btn hidden px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition text-slate-300 hover:bg-slate-800">Kullanıcılar</button>
@@ -143,7 +144,7 @@
             <div id="kpi-max-score" class="text-2xl font-extrabold text-emerald-600 mt-1">0.00</div>
           </div>
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
-            <div class="text-xs font-semibold text-slate-500 uppercase">Ortalama Toplam Net</div>
+            <div class="text-xs font-semibold text-slate-500 uppercase">Ortalama Toplam Doğru</div>
             <div id="kpi-avg-net" class="text-2xl font-extrabold text-amber-600 mt-1">0.00</div>
           </div>
         </div>
@@ -151,7 +152,7 @@
         <!-- CHARTS -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-            <h3 class="font-bold text-slate-800 text-sm mb-3">Ders Bazlı Ortalama Netler</h3>
+            <h3 class="font-bold text-slate-800 text-sm mb-3">Ders Bazlı Ortalama Doğrular</h3>
             <div class="h-64"><canvas id="chart-subjects"></canvas></div>
           </div>
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
@@ -176,7 +177,7 @@
                     <th class="py-2.5 px-3">İlçe</th>
                     <th class="py-2.5 px-3 text-right">Öğr.</th>
                     <th class="py-2.5 px-3 text-right">Ort. Puan</th>
-                    <th class="py-2.5 px-3 text-right">Ort. Net</th>
+                    <th class="py-2.5 px-3 text-right">Ort. Doğru</th>
                   </tr>
                 </thead>
                 <tbody id="district-ranking-tbody" class="divide-y divide-slate-100"></tbody>
@@ -199,7 +200,7 @@
                     <th class="py-2.5 px-3">İlçe</th>
                     <th class="py-2.5 px-3 text-right">Öğr.</th>
                     <th class="py-2.5 px-3 text-right">Ort. Puan</th>
-                    <th class="py-2.5 px-3 text-right">Ort. Net</th>
+                    <th class="py-2.5 px-3 text-right">Ort. Doğru</th>
                   </tr>
                 </thead>
                 <tbody id="school-ranking-tbody" class="divide-y divide-slate-100"></tbody>
@@ -228,7 +229,7 @@
                   <th class="py-2.5 px-3 text-right">İnk</th>
                   <th class="py-2.5 px-3 text-right">Din</th>
                   <th class="py-2.5 px-3 text-right">İng</th>
-                  <th class="py-2.5 px-3 text-right">Top. Net</th>
+                  <th class="py-2.5 px-3 text-right">Top. Doğru</th>
                   <th class="py-2.5 px-3 text-right">Puan</th>
                 </tr>
               </thead>
@@ -264,14 +265,14 @@
             <div class="h-64"><canvas id="chart-yearly-score"></canvas></div>
           </div>
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
-            <h3 class="font-bold text-slate-800 text-sm mb-3">Yıllara Göre Ortalama Toplam Net Trendi</h3>
+            <h3 class="font-bold text-slate-800 text-sm mb-3">Yıllara Göre Ortalama Toplam Doğru Trendi</h3>
             <div class="h-64"><canvas id="chart-yearly-net"></canvas></div>
           </div>
         </div>
 
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
           <div class="px-5 py-3.5 border-b border-slate-100">
-            <h3 class="font-bold text-slate-800 text-sm">Yıllara Göre Karşılaştırmalı Ortalama Tablosu</h3>
+            <h3 class="font-bold text-slate-800 text-sm">Yıllara Göre Karşılaştırmalı Doğru Ortalamaları Tablosu</h3>
           </div>
           <div class="overflow-x-auto table-scroll">
             <table class="w-full text-sm text-left">
@@ -281,16 +282,94 @@
                   <th class="py-2.5 px-3 text-right">Öğrenci</th>
                   <th class="py-2.5 px-3 text-right">Ort. Puan</th>
                   <th class="py-2.5 px-3 text-right">En Yüksek</th>
-                  <th class="py-2.5 px-3 text-right">Ort. Net</th>
-                  <th class="py-2.5 px-3 text-right">Türkçe</th>
-                  <th class="py-2.5 px-3 text-right">Mat</th>
-                  <th class="py-2.5 px-3 text-right">Fen</th>
-                  <th class="py-2.5 px-3 text-right">İnk</th>
-                  <th class="py-2.5 px-3 text-right">Din</th>
-                  <th class="py-2.5 px-3 text-right">Y. Dil</th>
+                  <th class="py-2.5 px-3 text-right">Ort. Doğru</th>
+                  <th class="py-2.5 px-3 text-right">Türkçe (D)</th>
+                  <th class="py-2.5 px-3 text-right">Mat (D)</th>
+                  <th class="py-2.5 px-3 text-right">Fen (D)</th>
+                  <th class="py-2.5 px-3 text-right">İnk (D)</th>
+                  <th class="py-2.5 px-3 text-right">Din (D)</th>
+                  <th class="py-2.5 px-3 text-right">Y. Dil (D)</th>
                 </tr>
               </thead>
               <tbody id="yearly-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: TURKIYE LGS VERILERI (ADMIN) -->
+      <section id="tab-turkiye" class="hidden space-y-6 fade-in">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="mb-4">
+            <h2 class="text-lg font-bold text-slate-900">Türkiye Geneli LGS Doğru Ortalamaları</h2>
+            <p class="text-xs text-slate-500">Yıllara göre Türkiye geneli ortalama puan ve ders bazlı <strong>doğru sayısı</strong> ortalamalarını girin. Girilen veriler "Yıllara Göre" ekranında Rize verileriyle karşılaştırmalı olarak gösterilir.</p>
+          </div>
+
+          <form id="turkiye-form" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-3 items-end bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Yıl</label>
+              <input type="number" id="tr-yil" required min="2018" max="2040" placeholder="2026"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ort. Puan</label>
+              <input type="number" id="tr-puan" step="0.01" min="0" max="500" placeholder="0.00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Türkçe (D)</label>
+              <input type="number" id="tr-tr" step="0.01" min="0" max="20" placeholder="0.00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Mat (D)</label>
+              <input type="number" id="tr-mat" step="0.01" min="0" max="20" placeholder="0.00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fen (D)</label>
+              <input type="number" id="tr-fen" step="0.01" min="0" max="20" placeholder="0.00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">İnk (D)</label>
+              <input type="number" id="tr-ink" step="0.01" min="0" max="10" placeholder="0.00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Din (D)</label>
+              <input type="number" id="tr-din" step="0.01" min="0" max="10" placeholder="0.00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Y. Dil (D)</label>
+              <input type="number" id="tr-ydil" step="0.01" min="0" max="10" placeholder="0.00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+            </div>
+            <div>
+              <button type="submit" class="w-full px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">
+                Kaydet
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs text-slate-500 uppercase">
+                <tr>
+                  <th class="py-2.5 px-3">Yıl</th>
+                  <th class="py-2.5 px-3 text-right">Ort. Puan</th>
+                  <th class="py-2.5 px-3 text-right">Türkçe (D)</th>
+                  <th class="py-2.5 px-3 text-right">Mat (D)</th>
+                  <th class="py-2.5 px-3 text-right">Fen (D)</th>
+                  <th class="py-2.5 px-3 text-right">İnk (D)</th>
+                  <th class="py-2.5 px-3 text-right">Din (D)</th>
+                  <th class="py-2.5 px-3 text-right">Y. Dil (D)</th>
+                  <th class="py-2.5 px-3 text-right">Top. Doğru</th>
+                  <th class="py-2.5 px-3 text-right">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="turkiye-tbody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
@@ -323,6 +402,76 @@
               </button>
               <span id="upload-status-text" class="text-xs text-slate-500"></span>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: TURKEY LGS DATA (ADMIN) -->
+      <section id="tab-turkey" class="hidden space-y-6 fade-in">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+          <div class="mb-5">
+            <h2 class="text-lg font-bold text-slate-900">Türkiye Geneli LGS Verileri</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Yıllara göre Türkiye geneli ortalama puan ve ders net ortalamalarını girin. Bu veriler <strong>Yıllara Göre</strong> sekmesinde karşılaştırma için kullanılır.</p>
+          </div>
+
+          <form id="turkey-form" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-6">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Yıl</label>
+              <select id="tr-year" required class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:border-blue-500"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ort. Puan</label>
+              <input type="number" step="0.01" id="tr-puan" required placeholder="Örn: 302.50" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Türkçe Net</label>
+              <input type="number" step="0.01" id="tr-tr" placeholder="0.00" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Mat Net</label>
+              <input type="number" step="0.01" id="tr-mat" placeholder="0.00" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fen Net</label>
+              <input type="number" step="0.01" id="tr-fen" placeholder="0.00" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">İnk Net</label>
+              <input type="number" step="0.01" id="tr-ink" placeholder="0.00" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Din Net</label>
+              <input type="number" step="0.01" id="tr-din" placeholder="0.00" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:border-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Y. Dil Net</label>
+              <input type="number" step="0.01" id="tr-ydil" placeholder="0.00" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:border-blue-500" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition cursor-pointer">
+                Kaydet
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto table-scroll">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-xs text-slate-500 uppercase">
+                <tr>
+                  <th class="py-2.5 px-3">Yıl</th>
+                  <th class="py-2.5 px-3 text-right">Ort. Puan</th>
+                  <th class="py-2.5 px-3 text-right">Top. Net</th>
+                  <th class="py-2.5 px-3 text-right">Türkçe</th>
+                  <th class="py-2.5 px-3 text-right">Mat</th>
+                  <th class="py-2.5 px-3 text-right">Fen</th>
+                  <th class="py-2.5 px-3 text-right">İnk</th>
+                  <th class="py-2.5 px-3 text-right">Din</th>
+                  <th class="py-2.5 px-3 text-right">Y. Dil</th>
+                  <th class="py-2.5 px-3 text-right">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="turkey-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -490,6 +639,7 @@
     let USERS = JSON.parse(localStorage.getItem('rize_lgs_users_v1') || 'null') || FALLBACK_USERS;
     let YEARS = JSON.parse(localStorage.getItem('rize_lgs_years_v1') || 'null') || DEFAULT_YEARS;
     let EXAM_DATA = JSON.parse(localStorage.getItem('rize_lgs_data_v1') || '[]');
+    let TURKIYE_DATA = JSON.parse(localStorage.getItem('rize_lgs_turkiye_v1') || '[]');
     let DATA_SOURCE = localStorage.getItem('rize_lgs_data_source') || 'Yerel Önbellek';
     let CURRENT_USER = null;
     let FILTERED_DATA = [];
@@ -553,6 +703,13 @@
           localStorage.setItem('rize_lgs_years_v1', JSON.stringify(YEARS));
         }
 
+        // 2b. Türkiye LGS Verileri (Doğru Ortalamaları)
+        const { data: dbTr, error: trErr } = await sb.from('turkiye_lgs').select('*').order('yil', { ascending: false });
+        if (!trErr && Array.isArray(dbTr)) {
+          TURKIYE_DATA = dbTr;
+          localStorage.setItem('rize_lgs_turkiye_v1', JSON.stringify(TURKIYE_DATA));
+        }
+
         // 3. Öğrenciler (sayfalama ile)
         let allStudents = [];
         let from = 0;
@@ -589,6 +746,7 @@
         if (CURRENT_USER) {
           populateFilters();
           applyFilters();
+          if (!document.getElementById('tab-turkiye').classList.contains('hidden')) renderTurkiyeTable();
           if (!document.getElementById('tab-years').classList.contains('hidden')) renderYearsTable();
           if (!document.getElementById('tab-users').classList.contains('hidden')) renderUsersTable();
           if (!document.getElementById('tab-upload').classList.contains('hidden')) populateUploadYearSelect();
@@ -640,6 +798,7 @@
       document.getElementById('user-badge-text').textContent = `${user.kurum_adi || user.kullanici_adi} (${roleLabel})`;
 
       const isAdmin = user.rol === 'admin';
+      document.getElementById('nav-turkiye').classList.toggle('hidden', !isAdmin);
       document.getElementById('nav-upload').classList.toggle('hidden', !isAdmin);
       document.getElementById('nav-years').classList.toggle('hidden', !isAdmin);
       document.getElementById('nav-users').classList.toggle('hidden', !isAdmin);
@@ -662,7 +821,7 @@
     // NAVIGATION
     // =========================================================================
     function switchTab(tab) {
-      ['dashboard', 'yearly', 'upload', 'years', 'users'].forEach(t => {
+      ['dashboard', 'yearly', 'turkiye', 'upload', 'years', 'users'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('nav-' + t);
         if (btn) {
@@ -672,6 +831,7 @@
         }
       });
       if (tab === 'yearly') renderYearlySection();
+      if (tab === 'turkiye') renderTurkiyeTable();
       if (tab === 'upload') populateUploadYearSelect();
       if (tab === 'years') renderYearsTable();
       if (tab === 'users') renderUsersTable();
@@ -788,24 +948,29 @@
       return sum / arr.length;
     }
 
+    function totalCorrectOf(r) {
+      return (Number(r.tr?.d) || 0) + (Number(r.mat?.d) || 0) + (Number(r.fen?.d) || 0) +
+             (Number(r.ink?.d) || 0) + (Number(r.din?.d) || 0) + (Number(r.ydil?.d) || 0);
+    }
+
     function renderKPIs() {
       const n = FILTERED_DATA.length;
       document.getElementById('kpi-count').textContent = n.toLocaleString('tr-TR');
       document.getElementById('kpi-avg-score').textContent = avgOf(FILTERED_DATA, r => r.puan).toFixed(2);
       const maxScore = n ? Math.max(...FILTERED_DATA.map(r => Number(r.puan) || 0)) : 0;
       document.getElementById('kpi-max-score').textContent = maxScore.toFixed(2);
-      document.getElementById('kpi-avg-net').textContent = avgOf(FILTERED_DATA, r => r.toplam_net).toFixed(2);
+      document.getElementById('kpi-avg-net').textContent = avgOf(FILTERED_DATA, r => totalCorrectOf(r)).toFixed(2);
     }
 
     function renderCharts() {
-      // Subject averages
+      // Subject averages (Doğru sayısı)
       const subjects = [
-        { label: 'Türkçe', val: avgOf(FILTERED_DATA, r => r.tr?.net) },
-        { label: 'Matematik', val: avgOf(FILTERED_DATA, r => r.mat?.net) },
-        { label: 'Fen', val: avgOf(FILTERED_DATA, r => r.fen?.net) },
-        { label: 'İnkılap', val: avgOf(FILTERED_DATA, r => r.ink?.net) },
-        { label: 'Din K.', val: avgOf(FILTERED_DATA, r => r.din?.net) },
-        { label: 'Y. Dil', val: avgOf(FILTERED_DATA, r => r.ydil?.net) }
+        { label: 'Türkçe', val: avgOf(FILTERED_DATA, r => r.tr?.d) },
+        { label: 'Matematik', val: avgOf(FILTERED_DATA, r => r.mat?.d) },
+        { label: 'Fen', val: avgOf(FILTERED_DATA, r => r.fen?.d) },
+        { label: 'İnkılap', val: avgOf(FILTERED_DATA, r => r.ink?.d) },
+        { label: 'Din K.', val: avgOf(FILTERED_DATA, r => r.din?.d) },
+        { label: 'Y. Dil', val: avgOf(FILTERED_DATA, r => r.ydil?.d) }
       ];
 
       if (chartSubjects) chartSubjects.destroy();
@@ -814,7 +979,7 @@
         data: {
           labels: subjects.map(s => s.label),
           datasets: [{
-            label: 'Ortalama Net',
+            label: 'Ortalama Doğru',
             data: subjects.map(s => Number(s.val.toFixed(2))),
             backgroundColor: ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2'],
             borderRadius: 6
@@ -877,15 +1042,15 @@
       const dMap = {};
       FILTERED_DATA.forEach(r => {
         const d = r.ilce || 'Belirtilmemiş';
-        if (!dMap[d]) dMap[d] = { ilce: d, count: 0, puanSum: 0, netSum: 0 };
+        if (!dMap[d]) dMap[d] = { ilce: d, count: 0, puanSum: 0, dogruSum: 0 };
         dMap[d].count++;
         dMap[d].puanSum += Number(r.puan) || 0;
-        dMap[d].netSum += Number(r.toplam_net) || 0;
+        dMap[d].dogruSum += totalCorrectOf(r);
       });
       const dList = Object.values(dMap).map(x => ({
         ...x,
         avgPuan: x.puanSum / x.count,
-        avgNet: x.netSum / x.count
+        avgDogru: x.dogruSum / x.count
       })).sort((a, b) => b.avgPuan - a.avgPuan);
 
       const dBody = document.getElementById('district-ranking-tbody');
@@ -895,7 +1060,7 @@
           <td class="py-2 px-3 font-medium text-slate-800">${d.ilce}</td>
           <td class="py-2 px-3 text-right text-slate-600">${d.count}</td>
           <td class="py-2 px-3 text-right font-semibold text-blue-600">${d.avgPuan.toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-slate-700">${d.avgNet.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-700">${d.avgDogru.toFixed(2)}</td>
         </tr>
       `).join('') : `<tr><td colspan="5" class="py-6 text-center text-slate-400">Veri bulunamadı</td></tr>`;
 
@@ -903,15 +1068,15 @@
       const sMap = {};
       FILTERED_DATA.forEach(r => {
         const k = r.kurum_kodu || r.kurum_adi || 'Belirtilmemiş';
-        if (!sMap[k]) sMap[k] = { okul: r.kurum_adi || k, ilce: r.ilce || '-', count: 0, puanSum: 0, netSum: 0 };
+        if (!sMap[k]) sMap[k] = { okul: r.kurum_adi || k, ilce: r.ilce || '-', count: 0, puanSum: 0, dogruSum: 0 };
         sMap[k].count++;
         sMap[k].puanSum += Number(r.puan) || 0;
-        sMap[k].netSum += Number(r.toplam_net) || 0;
+        sMap[k].dogruSum += totalCorrectOf(r);
       });
       const sList = Object.values(sMap).map(x => ({
         ...x,
         avgPuan: x.puanSum / x.count,
-        avgNet: x.netSum / x.count
+        avgDogru: x.dogruSum / x.count
       })).sort((a, b) => b.avgPuan - a.avgPuan);
 
       const sBody = document.getElementById('school-ranking-tbody');
@@ -922,7 +1087,7 @@
           <td class="py-2 px-3 text-xs text-slate-500">${s.ilce}</td>
           <td class="py-2 px-3 text-right text-slate-600">${s.count}</td>
           <td class="py-2 px-3 text-right font-semibold text-blue-600">${s.avgPuan.toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-slate-700">${s.avgNet.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-700">${s.avgDogru.toFixed(2)}</td>
         </tr>
       `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">Veri bulunamadı</td></tr>`;
     }
@@ -944,13 +1109,13 @@
           <td class="py-2 px-3 text-xs text-slate-600">${r.ilce || '-'}</td>
           <td class="py-2 px-3 text-xs text-slate-700">${r.kurum_adi || '-'}</td>
           <td class="py-2 px-3 font-medium text-slate-800">${r.ad_soyad || '-'}</td>
-          <td class="py-2 px-3 text-right text-xs">${(Number(r.tr?.net) || 0).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-xs">${(Number(r.mat?.net) || 0).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-xs">${(Number(r.fen?.net) || 0).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-xs">${(Number(r.ink?.net) || 0).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-xs">${(Number(r.din?.net) || 0).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-xs">${(Number(r.ydil?.net) || 0).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right font-semibold text-amber-700">${(Number(r.toplam_net) || 0).toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-xs">${Number(r.tr?.d) || 0}</td>
+          <td class="py-2 px-3 text-right text-xs">${Number(r.mat?.d) || 0}</td>
+          <td class="py-2 px-3 text-right text-xs">${Number(r.fen?.d) || 0}</td>
+          <td class="py-2 px-3 text-right text-xs">${Number(r.ink?.d) || 0}</td>
+          <td class="py-2 px-3 text-right text-xs">${Number(r.din?.d) || 0}</td>
+          <td class="py-2 px-3 text-right text-xs">${Number(r.ydil?.d) || 0}</td>
+          <td class="py-2 px-3 text-right font-semibold text-amber-700">${totalCorrectOf(r)}</td>
           <td class="py-2 px-3 text-right font-bold text-blue-700">${(Number(r.puan) || 0).toFixed(2)}</td>
         </tr>
       `).join('') : `<tr><td colspan="12" class="py-8 text-center text-slate-400">Bu filtrede öğrenci kaydı bulunamadı.</td></tr>`;
@@ -966,7 +1131,7 @@
     }
 
     // =========================================================================
-    // YEARLY AVERAGES
+    // YEARLY AVERAGES (DOĞRU SAYISI & TÜRKİYE KARŞILAŞTIRMA)
     // =========================================================================
     function renderYearlySection() {
       const scoped = getUserScopedData();
@@ -982,52 +1147,72 @@
       const yearsAsc = [...new Set(filtered.map(r => Number(r.yil)).filter(Boolean))].sort((a, b) => a - b);
       const stats = yearsAsc.map(y => {
         const rows = filtered.filter(r => Number(r.yil) === y);
+        const trRow = TURKIYE_DATA.find(t => Number(t.yil) === y) || null;
         return {
           yil: y,
           count: rows.length,
           avgPuan: avgOf(rows, r => r.puan),
           maxPuan: rows.length ? Math.max(...rows.map(r => Number(r.puan) || 0)) : 0,
-          avgNet: avgOf(rows, r => r.toplam_net),
-          tr: avgOf(rows, r => r.tr?.net),
-          mat: avgOf(rows, r => r.mat?.net),
-          fen: avgOf(rows, r => r.fen?.net),
-          ink: avgOf(rows, r => r.ink?.net),
-          din: avgOf(rows, r => r.din?.net),
-          ydil: avgOf(rows, r => r.ydil?.net)
+          avgDogru: avgOf(rows, r => totalCorrectOf(r)),
+          tr: avgOf(rows, r => r.tr?.d),
+          mat: avgOf(rows, r => r.mat?.d),
+          fen: avgOf(rows, r => r.fen?.d),
+          ink: avgOf(rows, r => r.ink?.d),
+          din: avgOf(rows, r => r.din?.d),
+          ydil: avgOf(rows, r => r.ydil?.d),
+          turkiye: trRow
         };
       });
 
       if (chartYearlyScore) chartYearlyScore.destroy();
+      const scoreDatasets = [{
+        label: 'Seçili Ortalama Puan',
+        data: stats.map(s => Number(s.avgPuan.toFixed(2))),
+        borderColor: '#2563eb',
+        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+        fill: true,
+        tension: 0.3
+      }];
+      if (stats.some(s => s.turkiye && Number(s.turkiye.ort_puan) > 0)) {
+        scoreDatasets.push({
+          label: 'Türkiye Ort. Puan',
+          data: stats.map(s => s.turkiye ? Number(s.turkiye.ort_puan) : null),
+          borderColor: '#dc2626',
+          borderDash: [5, 5],
+          fill: false,
+          tension: 0.3,
+          spanGaps: true
+        });
+      }
       chartYearlyScore = new Chart(document.getElementById('chart-yearly-score'), {
         type: 'line',
-        data: {
-          labels: stats.map(s => s.yil),
-          datasets: [{
-            label: 'Ortalama Puan',
-            data: stats.map(s => Number(s.avgPuan.toFixed(2))),
-            borderColor: '#2563eb',
-            backgroundColor: 'rgba(37, 99, 235, 0.1)',
-            fill: true,
-            tension: 0.3
-          }]
-        },
+        data: { labels: stats.map(s => s.yil), datasets: scoreDatasets },
         options: { responsive: true, maintainAspectRatio: false }
       });
 
       if (chartYearlyNet) chartYearlyNet.destroy();
+      const dogruDatasets = [{
+        label: 'Seçili Ort. Toplam Doğru',
+        data: stats.map(s => Number(s.avgDogru.toFixed(2))),
+        borderColor: '#16a34a',
+        backgroundColor: 'rgba(22, 163, 74, 0.1)',
+        fill: true,
+        tension: 0.3
+      }];
+      if (stats.some(s => s.turkiye && Number(s.turkiye.toplam_net) > 0)) {
+        dogruDatasets.push({
+          label: 'Türkiye Ort. Toplam Doğru',
+          data: stats.map(s => s.turkiye ? Number(s.turkiye.toplam_net) : null),
+          borderColor: '#dc2626',
+          borderDash: [5, 5],
+          fill: false,
+          tension: 0.3,
+          spanGaps: true
+        });
+      }
       chartYearlyNet = new Chart(document.getElementById('chart-yearly-net'), {
         type: 'line',
-        data: {
-          labels: stats.map(s => s.yil),
-          datasets: [{
-            label: 'Ortalama Toplam Net',
-            data: stats.map(s => Number(s.avgNet.toFixed(2))),
-            borderColor: '#16a34a',
-            backgroundColor: 'rgba(22, 163, 74, 0.1)',
-            fill: true,
-            tension: 0.3
-          }]
-        },
+        data: { labels: stats.map(s => s.yil), datasets: dogruDatasets },
         options: { responsive: true, maintainAspectRatio: false }
       });
 
@@ -1038,7 +1223,7 @@
           <td class="py-2.5 px-3 text-right">${s.count}</td>
           <td class="py-2.5 px-3 text-right font-semibold text-blue-600">${s.avgPuan.toFixed(2)}</td>
           <td class="py-2.5 px-3 text-right text-emerald-600 font-medium">${s.maxPuan.toFixed(2)}</td>
-          <td class="py-2.5 px-3 text-right font-semibold text-amber-600">${s.avgNet.toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-amber-600">${s.avgDogru.toFixed(2)}</td>
           <td class="py-2.5 px-3 text-right">${s.tr.toFixed(2)}</td>
           <td class="py-2.5 px-3 text-right">${s.mat.toFixed(2)}</td>
           <td class="py-2.5 px-3 text-right">${s.fen.toFixed(2)}</td>
@@ -1046,210 +1231,141 @@
           <td class="py-2.5 px-3 text-right">${s.din.toFixed(2)}</td>
           <td class="py-2.5 px-3 text-right">${s.ydil.toFixed(2)}</td>
         </tr>
+        ${s.turkiye ? `
+        <tr class="bg-rose-50/60 text-rose-900 text-xs">
+          <td class="py-1.5 px-3 font-semibold">${s.yil} (Türkiye)</td>
+          <td class="py-1.5 px-3 text-right">-</td>
+          <td class="py-1.5 px-3 text-right font-semibold">${Number(s.turkiye.ort_puan || 0).toFixed(2)}</td>
+          <td class="py-1.5 px-3 text-right">-</td>
+          <td class="py-1.5 px-3 text-right font-semibold">${Number(s.turkiye.toplam_net || 0).toFixed(2)}</td>
+          <td class="py-1.5 px-3 text-right">${Number(s.turkiye.tr || 0).toFixed(2)}</td>
+          <td class="py-1.5 px-3 text-right">${Number(s.turkiye.mat || 0).toFixed(2)}</td>
+          <td class="py-1.5 px-3 text-right">${Number(s.turkiye.fen || 0).toFixed(2)}</td>
+          <td class="py-1.5 px-3 text-right">${Number(s.turkiye.ink || 0).toFixed(2)}</td>
+          <td class="py-1.5 px-3 text-right">${Number(s.turkiye.din || 0).toFixed(2)}</td>
+          <td class="py-1.5 px-3 text-right">${Number(s.turkiye.ydil || 0).toFixed(2)}</td>
+        </tr>` : ''}
       `).join('') : `<tr><td colspan="11" class="py-8 text-center text-slate-400">Karşılaştırma için henüz veri yok.</td></tr>`;
     }
 
     // =========================================================================
-    // EXCEL UPLOAD & SAMPLE DOWNLOAD
+    // TURKIYE LGS VERILERI MANAGEMENT (ADMIN - DOĞRU ORTALAMALARI)
     // =========================================================================
-    function populateUploadYearSelect() {
-      const sel = document.getElementById('upload-year-select');
-      const list = [...YEARS].sort((a, b) => b.yil - a.yil);
-      sel.innerHTML = list.map(y => `<option value="${y.yil}">${y.yil} — ${y.aciklama || ''}</option>`).join('');
+    function renderTurkiyeTable() {
+      const tbody = document.getElementById('turkiye-tbody');
+      const list = [...TURKIYE_DATA].sort((a, b) => Number(b.yil) - Number(a.yil));
+      tbody.innerHTML = list.length ? list.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-bold text-slate-900">${t.yil}</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-blue-600">${Number(t.ort_puan || 0).toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right">${Number(t.tr || 0).toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right">${Number(t.mat || 0).toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right">${Number(t.fen || 0).toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right">${Number(t.ink || 0).toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right">${Number(t.din || 0).toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right">${Number(t.ydil || 0).toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-amber-600">${Number(t.toplam_net || 0).toFixed(2)}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">
+            <button onclick="editTurkiyeRow(${t.yil})" class="text-blue-600 hover:text-blue-800 text-xs font-medium mr-3">Düzenle</button>
+            <button onclick="deleteTurkiyeRow(${t.yil})" class="text-rose-600 hover:text-rose-800 text-xs font-medium">Sil</button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="10" class="py-8 text-center text-slate-400">Henüz Türkiye LGS doğru ortalaması girilmemiş.</td></tr>`;
     }
 
-    function normalizeKey(str) {
-      return String(str || '')
-        .replace(/[\r\n\t]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toLocaleLowerCase('tr-TR');
+    function editTurkiyeRow(yil) {
+      const t = TURKIYE_DATA.find(x => Number(x.yil) === Number(yil));
+      if (!t) return;
+      document.getElementById('tr-yil').value = t.yil;
+      document.getElementById('tr-puan').value = t.ort_puan || 0;
+      document.getElementById('tr-tr').value = t.tr || 0;
+      document.getElementById('tr-mat').value = t.mat || 0;
+      document.getElementById('tr-fen').value = t.fen || 0;
+      document.getElementById('tr-ink').value = t.ink || 0;
+      document.getElementById('tr-din').value = t.din || 0;
+      document.getElementById('tr-ydil').value = t.ydil || 0;
     }
 
-    function toNum(v) {
-      if (typeof v === 'number') return v;
-      if (v === null || v === undefined || v === '') return 0;
-      const s = String(v).trim().replace(',', '.');
-      const n = parseFloat(s);
-      return isNaN(n) ? 0 : n;
-    }
-
-    function pickValue(row, aliases) {
-      const keys = Object.keys(row);
-      for (const alias of aliases) {
-        const na = normalizeKey(alias);
-        const found = keys.find(k => normalizeKey(k) === na);
-        if (found !== undefined) return row[found];
-      }
-      return '';
-    }
-
-    function pickSubject(row, prefixes) {
-      let d = 0, y = 0, b = 0, net = 0;
-      const keys = Object.keys(row);
-      for (const p of prefixes) {
-        const np = normalizeKey(p);
-        const kd = keys.find(k => { const nk = normalizeKey(k); return nk === `${np} doğru` || nk === `${np} d`; });
-        const ky = keys.find(k => { const nk = normalizeKey(k); return nk === `${np} yanlış` || nk === `${np} y`; });
-        const kb = keys.find(k => { const nk = normalizeKey(k); return nk === `${np} boş` || nk === `${np} b`; });
-        const kn = keys.find(k => { const nk = normalizeKey(k); return nk === `${np} net` || nk === `${np} n`; });
-        if (kd || ky || kn) {
-          d = toNum(row[kd]);
-          y = toNum(row[ky]);
-          b = toNum(row[kb]);
-          net = kn ? toNum(row[kn]) : Math.max(0, d - y / 3);
-          return { d, y, b, net: Number(net.toFixed(2)) };
-        }
-      }
-      return { d, y, b, net };
-    }
-
-    function readSheetAsObjects(sheet) {
-      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
-      if (!rows.length) return [];
-      let headerIdx = 0;
-      const scanLimit = Math.min(10, rows.length);
-      for (let i = 0; i < scanLimit; i++) {
-        const joined = rows[i].map(c => normalizeKey(c)).join(' ');
-        if (joined.includes('kurum') || joined.includes('puan') || joined.includes('adı soyadı') || joined.includes('ad soyad')) {
-          headerIdx = i;
-          break;
-        }
-      }
-      const headers = rows[headerIdx].map(h => String(h || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim());
-      const out = [];
-      for (let r = headerIdx + 1; r < rows.length; r++) {
-        const rowArr = rows[r];
-        if (!rowArr || rowArr.every(c => String(c).trim() === '')) continue;
-        const obj = {};
-        headers.forEach((h, cIdx) => {
-          if (h) obj[h] = rowArr[cIdx];
-        });
-        out.push(obj);
-      }
-      return out;
-    }
-
-    async function handleExcelFile(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const targetYear = Number(document.getElementById('upload-year-select').value);
-      const statusEl = document.getElementById('upload-status-text');
-      statusEl.textContent = 'Dosya okunuyor...';
-
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rawRows = readSheetAsObjects(sheet);
-          if (!rawRows.length) throw new Error('Excel sayfasında okunabilir satır bulunamadı.');
-
-          const schoolMap = getSchoolMap();
-          const parsed = rawRows.map(row => {
-            const kurumKodu = String(pickValue(row, ['Kurum Kodu', 'Okul Kodu', 'KurumKodu']) || '').trim();
-            const mapped = schoolMap[kurumKodu] || {};
-            const kurumAdi = String(pickValue(row, ['Okul Adı', 'Kurum Adı', 'Okul']) || mapped.kurum_adi || kurumKodu || '').trim();
-            const ilce = String(pickValue(row, ['İlçe', 'İlçe Adı']) || mapped.ilce || '').trim().toLocaleUpperCase('tr-TR');
-            const tc = String(pickValue(row, ['TC', 'TC Kimlik No', 'T.C. Kimlik No', 'Öğrenci TC']) || '').trim();
-            const adSoyad = String(pickValue(row, ['Ad Soyad', 'Adı Soyadı', 'Öğrenci Adı']) || '').trim();
-            const puan = toNum(pickValue(row, ['Puan', 'LGS Puanı', 'Merkezi Sınav Puanı', 'MSP']));
-            const genelYuzde = toNum(pickValue(row, ['Genel Yüzdelik', 'Türkiye Yüzdelik', 'Genel %']));
-            const ilYuzde = toNum(pickValue(row, ['İl Yüzdelik', 'İl %']));
-
-            const tr = pickSubject(row, ['Türkçe', 'TÜR', 'Turkce']);
-            const mat = pickSubject(row, ['Matematik', 'MAT']);
-            const fen = pickSubject(row, ['Fen Bilimleri', 'Fen', 'FEN']);
-            const ink = pickSubject(row, ['İnkılap Tarihi', 'İnkılap', 'İNK', 'T.C. İnkılap']);
-            const din = pickSubject(row, ['Din Kültürü', 'Din', 'DİN']);
-            const ydil = pickSubject(row, ['Yabancı Dil', 'İngilizce', 'İNG', 'Y. Dil']);
-            const toplamNet = toNum(pickValue(row, ['Toplam Net', 'Top. Net'])) || Number((tr.net + mat.net + fen.net + ink.net + din.net + ydil.net).toFixed(2));
-
-            return {
-              yil: targetYear,
-              kurum_kodu: kurumKodu,
-              kurum_adi: kurumAdi,
-              ilce,
-              tc,
-              ad_soyad: adSoyad,
-              puan,
-              genel_yuzde: genelYuzde,
-              il_yuzde: ilYuzde,
-              tr, mat, fen, ink, din, ydil,
-              toplam_net: toplamNet
-            };
-          }).filter(r => r.ad_soyad || r.kurum_kodu || r.puan > 0);
-
-          if (!parsed.length) throw new Error('Geçerli öğrenci kaydı bulunamadı.');
-
-          statusEl.textContent = `${parsed.length} kayıt Supabase'e yükleniyor...`;
-          if (sb) {
-            const { error: delErr } = await sb.from('ogrenciler').delete().eq('yil', targetYear);
-            if (delErr) throw delErr;
-
-            for (let i = 0; i < parsed.length; i += 500) {
-              const batch = parsed.slice(i, i + 500);
-              const { error: insErr } = await sb.from('ogrenciler').insert(batch);
-              if (insErr) throw insErr;
-            }
-          }
-
-          EXAM_DATA = EXAM_DATA.filter(r => Number(r.yil) !== targetYear).concat(parsed);
-          localStorage.setItem('rize_lgs_data_v1', JSON.stringify(EXAM_DATA));
-          populateFilters();
-          applyFilters();
-          statusEl.textContent = `${targetYear} yılı için ${parsed.length} kayıt başarıyla yüklendi.`;
-          showToast(`${targetYear} yılına ${parsed.length} kayıt yüklendi!`, 'success');
-        } catch (err) {
-          console.error('Excel upload error:', err);
-          statusEl.textContent = 'Hata: ' + err.message;
-          showToast('Yükleme hatası: ' + err.message, 'error');
-        } finally {
-          event.target.value = '';
-        }
+    document.getElementById('turkiye-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const yil = Number(document.getElementById('tr-yil').value);
+      const tr = Number(document.getElementById('tr-tr').value) || 0;
+      const mat = Number(document.getElementById('tr-mat').value) || 0;
+      const fen = Number(document.getElementById('tr-fen').value) || 0;
+      const ink = Number(document.getElementById('tr-ink').value) || 0;
+      const din = Number(document.getElementById('tr-din').value) || 0;
+      const ydil = Number(document.getElementById('tr-ydil').value) || 0;
+      const toplam_net = Number((tr + mat + fen + ink + din + ydil).toFixed(2));
+      const record = {
+        yil,
+        ort_puan: Number(document.getElementById('tr-puan').value) || 0,
+        tr, mat, fen, ink, din, ydil,
+        toplam_net
       };
-      reader.readAsArrayBuffer(file);
+
+      try {
+        if (sb) {
+          const { error } = await sb.from('turkiye_lgs').upsert(record, { onConflict: 'yil' });
+          if (error) throw error;
+        }
+        const idx = TURKIYE_DATA.findIndex(x => Number(x.yil) === yil);
+        if (idx >= 0) TURKIYE_DATA[idx] = record;
+        else TURKIYE_DATA.push(record);
+        localStorage.setItem('rize_lgs_turkiye_v1', JSON.stringify(TURKIYE_DATA));
+        document.getElementById('turkiye-form').reset();
+        renderTurkiyeTable();
+        showToast(`${yil} Türkiye doğru ortalamaları kaydedildi.`, 'success');
+      } catch (err) {
+        showToast('Kaydetme hatası: ' + err.message, 'error');
+      }
+    });
+
+    async function deleteTurkiyeRow(yil) {
+      if (!confirm(`${yil} yılına ait Türkiye LGS doğru ortalamalarını silmek istediğinize emin misiniz?`)) return;
+      try {
+        if (sb) {
+          const { error } = await sb.from('turkiye_lgs').delete().eq('yil', yil);
+          if (error) throw error;
+        }
+        TURKIYE_DATA = TURKIYE_DATA.filter(x => Number(x.yil) !== Number(yil));
+        localStorage.setItem('rize_lgs_turkiye_v1', JSON.stringify(TURKIYE_DATA));
+        renderTurkiyeTable();
+        showToast(`${yil} Türkiye verisi silindi.`, 'success');
+      } catch (err) {
+        showToast('Silme hatası: ' + err.message, 'error');
+      }
     }
 
-    document.getElementById('download-sample-excel-btn').addEventListener('click', () => {
-      const sampleRows = [
-        {
-          'Kurum Kodu': '703206',
-          'İlçe': 'MERKEZ',
-          'TC': '10000000001',
-          'Ad Soyad': 'Örnek Öğrenci 1',
-          'Puan': 462.35,
-          'Genel Yüzdelik': 1.45,
-          'İl Yüzdelik': 2.10,
-          'Türkçe Doğru': 19, 'Türkçe Yanlış': 1, 'Türkçe Boş': 0, 'Türkçe Net': 18.67,
-          'Matematik Doğru': 18, 'Matematik Yanlış': 2, 'Matematik Boş': 0, 'Matematik Net': 17.33,
-          'Fen Doğru': 19, 'Fen Yanlış': 1, 'Fen Boş': 0, 'Fen Net': 18.67,
-          'İnkılap Doğru': 10, 'İnkılap Yanlış': 0, 'İnkılap Boş': 0, 'İnkılap Net': 10.00,
-          'Din Doğru': 10, 'Din Yanlış': 0, 'Din Boş': 0, 'Din Net': 10.00,
-          'İngilizce Doğru': 9, 'İngilizce Yanlış': 1, 'İngilizce Boş': 0, 'İngilizce Net': 8.67,
-          'Toplam Net': 83.34
-        },
-        {
-          'Kurum Kodu': '703501',
-          'İlçe': 'ARDEŞEN',
-          'TC': '10000000002',
-          'Ad Soyad': 'Örnek Öğrenci 2',
-          'Puan': 415.80,
-          'Genel Yüzdelik': 6.20,
-          'İl Yüzdelik': 8.40,
-          'Türkçe Doğru': 17, 'Türkçe Yanlış': 3, 'Türkçe Boş': 0, 'Türkçe Net': 16.00,
-          'Matematik Doğru': 14, 'Matematik Yanlış': 4, 'Matematik Boş': 2, 'Matematik Net': 12.67,
-          'Fen Doğru': 16, 'Fen Yanlış': 3, 'Fen Boş': 1, 'Fen Net': 15.00,
-          'İnkılap Doğru': 9, 'İnkılap Yanlış': 1, 'İnkılap Boş': 0, 'İnkılap Net': 8.67,
-          'Din Doğru': 9, 'Din Yanlış': 1, 'Din Boş': 0, 'Din Net': 8.67,
-          'İngilizce Doğru': 8, 'İngilizce Yanlış': 2, 'İngilizce Boş': 0, 'İngilizce Net': 7.33,
-          'Toplam Net': 68.34
+    document.getElementById('turkey-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tr = Number(document.getElementById('tr-tr').value) || 0;
+      const mat = Number(document.getElementById('tr-mat').value) || 0;
+      const fen = Number(document.getElementById('tr-fen').value) || 0;
+      const ink = Number(document.getElementById('tr-ink').value) || 0;
+      const din = Number(document.getElementById('tr-din').value) || 0;
+      const ydil = Number(document.getElementById('tr-ydil').value) || 0;
+      const record = {
+        yil: Number(document.getElementById('tr-year').value),
+        ort_puan: Number(document.getElementById('tr-puan').value) || 0,
+        tr, mat, fen, ink, din, ydil,
+        toplam_net: Number((tr + mat + fen + ink + din + ydil).toFixed(2))
+      };
+
+      try {
+        if (sb) {
+          const { error } = await sb.from('turkiye_lgs').upsert(record, { onConflict: 'yil' });
+          if (error) throw error;
         }
-      ];
-      const ws = XLSX.utils.json_to_sheet(sampleRows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'veri');
-      XLSX.writeFile(wb, 'ornek_lgs_veri.xlsx');
+        const idx = TURKEY_DATA.findIndex(x => Number(x.yil) === record.yil);
+        if (idx >= 0) TURKEY_DATA[idx] = record;
+        else TURKEY_DATA.push(record);
+        localStorage.setItem('rize_lgs_turkey_v1', JSON.stringify(TURKEY_DATA));
+        renderTurkeyTable();
+        e.target.reset();
+        showToast(`${record.yil} yılı Türkiye verisi kaydedildi.`, 'success');
+      } catch (err) {
+        showToast('Kaydetme hatası: ' + err.message, 'error');
+      }
     });
 
     // =========================================================================
