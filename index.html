@@ -164,14 +164,14 @@
         </div>
 
         <!-- RANKINGS: DISTRICT & SCHOOL -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 gap-6">
           <!-- District Ranking -->
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
               <h3 class="font-bold text-slate-800 text-sm">İlçe Sıralaması</h3>
-              <span class="text-xs text-slate-500">Ortalama Puana Göre</span>
+              <span class="text-xs text-slate-500">Ortalama Puana Göre (Ders Bazlı Doğru Ortalamaları)</span>
             </div>
-            <div class="overflow-x-auto table-scroll max-h-80">
+            <div class="overflow-x-auto table-scroll max-h-96">
               <table class="w-full text-sm text-left">
                 <thead class="bg-slate-50 text-xs text-slate-500 uppercase sticky top-0">
                   <tr>
@@ -179,6 +179,12 @@
                     <th class="py-2.5 px-3">İlçe</th>
                     <th class="py-2.5 px-3 text-right">Öğr.</th>
                     <th class="py-2.5 px-3 text-right">Ort. Puan</th>
+                    <th class="py-2.5 px-3 text-right">Türkçe (D)</th>
+                    <th class="py-2.5 px-3 text-right">Mat (D)</th>
+                    <th class="py-2.5 px-3 text-right">Fen (D)</th>
+                    <th class="py-2.5 px-3 text-right">İnk (D)</th>
+                    <th class="py-2.5 px-3 text-right">Din (D)</th>
+                    <th class="py-2.5 px-3 text-right">Y. Dil (D)</th>
                     <th class="py-2.5 px-3 text-right">Ort. Doğru</th>
                   </tr>
                 </thead>
@@ -191,9 +197,9 @@
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
               <h3 class="font-bold text-slate-800 text-sm">Okul Sıralaması</h3>
-              <span class="text-xs text-slate-500">Ortalama Puana Göre</span>
+              <span class="text-xs text-slate-500">Ortalama Puana Göre (Ders Bazlı Doğru Ortalamaları)</span>
             </div>
-            <div class="overflow-x-auto table-scroll max-h-80">
+            <div class="overflow-x-auto table-scroll max-h-96">
               <table class="w-full text-sm text-left">
                 <thead class="bg-slate-50 text-xs text-slate-500 uppercase sticky top-0">
                   <tr>
@@ -202,6 +208,12 @@
                     <th class="py-2.5 px-3">İlçe</th>
                     <th class="py-2.5 px-3 text-right">Öğr.</th>
                     <th class="py-2.5 px-3 text-right">Ort. Puan</th>
+                    <th class="py-2.5 px-3 text-right">Türkçe (D)</th>
+                    <th class="py-2.5 px-3 text-right">Mat (D)</th>
+                    <th class="py-2.5 px-3 text-right">Fen (D)</th>
+                    <th class="py-2.5 px-3 text-right">İnk (D)</th>
+                    <th class="py-2.5 px-3 text-right">Din (D)</th>
+                    <th class="py-2.5 px-3 text-right">Y. Dil (D)</th>
                     <th class="py-2.5 px-3 text-right">Ort. Doğru</th>
                   </tr>
                 </thead>
@@ -1058,15 +1070,29 @@
       const dMap = {};
       FILTERED_DATA.forEach(r => {
         const d = r.ilce || 'Belirtilmemiş';
-        if (!dMap[d]) dMap[d] = { ilce: d, count: 0, puanSum: 0, dogruSum: 0 };
+        if (!dMap[d]) {
+          dMap[d] = { ilce: d, count: 0, puanSum: 0, dogruSum: 0, trSum: 0, matSum: 0, fenSum: 0, inkSum: 0, dinSum: 0, ydilSum: 0 };
+        }
         dMap[d].count++;
         dMap[d].puanSum += Number(r.puan) || 0;
         dMap[d].dogruSum += totalCorrectOf(r);
+        dMap[d].trSum += Number(r.tr?.d) || 0;
+        dMap[d].matSum += Number(r.mat?.d) || 0;
+        dMap[d].fenSum += Number(r.fen?.d) || 0;
+        dMap[d].inkSum += Number(r.ink?.d) || 0;
+        dMap[d].dinSum += Number(r.din?.d) || 0;
+        dMap[d].ydilSum += Number(r.ydil?.d) || 0;
       });
       const dList = Object.values(dMap).map(x => ({
         ...x,
         avgPuan: x.puanSum / x.count,
-        avgDogru: x.dogruSum / x.count
+        avgDogru: x.dogruSum / x.count,
+        avgTr: x.trSum / x.count,
+        avgMat: x.matSum / x.count,
+        avgFen: x.fenSum / x.count,
+        avgInk: x.inkSum / x.count,
+        avgDin: x.dinSum / x.count,
+        avgYdil: x.ydilSum / x.count
       })).sort((a, b) => b.avgPuan - a.avgPuan);
 
       const dBody = document.getElementById('district-ranking-tbody');
@@ -1076,23 +1102,43 @@
           <td class="py-2 px-3 font-medium text-slate-800">${d.ilce}</td>
           <td class="py-2 px-3 text-right text-slate-600">${d.count}</td>
           <td class="py-2 px-3 text-right font-semibold text-blue-600">${d.avgPuan.toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-slate-700">${d.avgDogru.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${d.avgTr.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${d.avgMat.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${d.avgFen.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${d.avgInk.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${d.avgDin.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${d.avgYdil.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right font-semibold text-amber-700">${d.avgDogru.toFixed(2)}</td>
         </tr>
-      `).join('') : `<tr><td colspan="5" class="py-6 text-center text-slate-400">Veri bulunamadı</td></tr>`;
+      `).join('') : `<tr><td colspan="11" class="py-6 text-center text-slate-400">Veri bulunamadı</td></tr>`;
 
       // School ranking
       const sMap = {};
       FILTERED_DATA.forEach(r => {
         const k = r.kurum_kodu || r.kurum_adi || 'Belirtilmemiş';
-        if (!sMap[k]) sMap[k] = { okul: r.kurum_adi || k, ilce: r.ilce || '-', count: 0, puanSum: 0, dogruSum: 0 };
+        if (!sMap[k]) {
+          sMap[k] = { okul: r.kurum_adi || k, ilce: r.ilce || '-', count: 0, puanSum: 0, dogruSum: 0, trSum: 0, matSum: 0, fenSum: 0, inkSum: 0, dinSum: 0, ydilSum: 0 };
+        }
         sMap[k].count++;
         sMap[k].puanSum += Number(r.puan) || 0;
         sMap[k].dogruSum += totalCorrectOf(r);
+        sMap[k].trSum += Number(r.tr?.d) || 0;
+        sMap[k].matSum += Number(r.mat?.d) || 0;
+        sMap[k].fenSum += Number(r.fen?.d) || 0;
+        sMap[k].inkSum += Number(r.ink?.d) || 0;
+        sMap[k].dinSum += Number(r.din?.d) || 0;
+        sMap[k].ydilSum += Number(r.ydil?.d) || 0;
       });
       const sList = Object.values(sMap).map(x => ({
         ...x,
         avgPuan: x.puanSum / x.count,
-        avgDogru: x.dogruSum / x.count
+        avgDogru: x.dogruSum / x.count,
+        avgTr: x.trSum / x.count,
+        avgMat: x.matSum / x.count,
+        avgFen: x.fenSum / x.count,
+        avgInk: x.inkSum / x.count,
+        avgDin: x.dinSum / x.count,
+        avgYdil: x.ydilSum / x.count
       })).sort((a, b) => b.avgPuan - a.avgPuan);
 
       const sBody = document.getElementById('school-ranking-tbody');
@@ -1103,9 +1149,15 @@
           <td class="py-2 px-3 text-xs text-slate-500">${s.ilce}</td>
           <td class="py-2 px-3 text-right text-slate-600">${s.count}</td>
           <td class="py-2 px-3 text-right font-semibold text-blue-600">${s.avgPuan.toFixed(2)}</td>
-          <td class="py-2 px-3 text-right text-slate-700">${s.avgDogru.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${s.avgTr.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${s.avgMat.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${s.avgFen.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${s.avgInk.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${s.avgDin.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right text-slate-600">${s.avgYdil.toFixed(2)}</td>
+          <td class="py-2 px-3 text-right font-semibold text-amber-700">${s.avgDogru.toFixed(2)}</td>
         </tr>
-      `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">Veri bulunamadı</td></tr>`;
+      `).join('') : `<tr><td colspan="12" class="py-6 text-center text-slate-400">Veri bulunamadı</td></tr>`;
     }
 
     function renderStudentTable() {
