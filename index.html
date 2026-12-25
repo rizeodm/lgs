@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rize LGS Sınav Sonuçları ve Analiz Platformu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+    .tab-btn.active { background-color: #1e40af; color: #fff; }
+    @media print {
+      body * { visibility: hidden; }
+      #report-card-modal, #report-card-modal * { visibility: visible; }
+      #report-card-modal { position: absolute; left: 0; top: 0; width: 100%; background: #fff !important; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2"></div>
+
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-blue-900 via-blue-800 to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-100">
+      <div class="bg-blue-900 text-white p-6 text-center">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-white/10 flex items-center justify-center text-3xl">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight">Rize LGS Analiz Platformu</h1>
+        <p class="text-blue-200 text-xs mt-1">İl Milli Eğitim Müdürlüğü Sınav Değerlendirme Sistemi</p>
+      </div>
+      <div class="p-6">
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kullanıcı Adı</label>
+            <div class="relative">
+              <i class="fa-solid fa-user absolute left-3 top-3 text-slate-400 text-sm"></i>
+              <input id="login-username" type="text" required placeholder="Örn: admin, Rize, MERKEZ veya Kurum Kodu"
+                class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-3 top-3 text-slate-400 text-sm"></i>
+              <input id="login-password" type="password" required placeholder="Şifreniz"
+                class="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-xl text-sm transition shadow-sm">
+            <i class="fa-solid fa-right-to-bracket mr-2"></i>Giriş Yap
+          </button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-slate-200">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2 text-center">Hızlı Test Girişi</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="fillLogin('admin','Admin123456')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 border border-slate-200">
+              <i class="fa-solid fa-shield-halved text-blue-700 mr-1"></i>Yönetici
+            </button>
+            <button type="button" onclick="fillLogin('Rize','123456')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 border border-slate-200">
+              <i class="fa-solid fa-building-columns text-emerald-700 mr-1"></i>İl (Rize)
+            </button>
+            <button type="button" onclick="fillLogin('MERKEZ','123456')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 border border-slate-200">
+              <i class="fa-solid fa-map-location-dot text-amber-600 mr-1"></i>İlçe (Merkez)
+            </button>
+            <button type="button" onclick="fillLogin('758587','758587')" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 border border-slate-200">
+              <i class="fa-solid fa-school text-purple-600 mr-1"></i>Okul (758587)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app-view" class="hidden flex-1 flex flex-col">
+    <!-- HEADER -->
+    <header class="bg-blue-900 text-white shadow-md sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl">
+            <i class="fa-solid fa-chart-line"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-base leading-tight">Rize LGS Analiz Platformu</h1>
+            <div class="flex items-center gap-2 text-[11px] text-blue-200">
+              <span id="user-display-name">Kullanıcı</span>
+              <span class="px-1.5 py-0.5 rounded bg-white/15 font-semibold" id="user-role-badge">ROL</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/30" id="data-source-badge">Yerel</span>
+            </div>
+          </div>
+        </div>
+
+        <nav class="flex flex-wrap items-center gap-1.5">
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold transition hover:bg-white/10">
+            <i class="fa-solid fa-gauge-high mr-1"></i>Analiz Paneli
+          </button>
+          <button onclick="switchTab('yearly')" data-tab="yearly" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition hover:bg-white/10">
+            <i class="fa-solid fa-chart-column mr-1"></i>Yıllara Göre
+          </button>
+          <button onclick="switchTab('upload')" data-tab="upload" class="tab-btn admin-only hidden px-3 py-1.5 rounded-lg text-xs font-semibold transition hover:bg-white/10">
+            <i class="fa-solid fa-file-excel mr-1"></i>Excel Yükle
+          </button>
+          <button onclick="switchTab('years')" data-tab="years" class="tab-btn admin-only hidden px-3 py-1.5 rounded-lg text-xs font-semibold transition hover:bg-white/10">
+            <i class="fa-solid fa-calendar-days mr-1"></i>Yıllar
+          </button>
+          <button onclick="switchTab('users')" data-tab="users" class="tab-btn admin-only hidden px-3 py-1.5 rounded-lg text-xs font-semibold transition hover:bg-white/10">
+            <i class="fa-solid fa-users-gear mr-1"></i>Kullanıcılar
+          </button>
+          <button onclick="syncFromSupabase(false)" title="Supabase Senkronize Et" class="px-2.5 py-1.5 rounded-lg text-xs bg-white/10 hover:bg-white/20 transition">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+          <button onclick="logout()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 transition">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i>Çıkış
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 flex-1 space-y-6">
+
+      <!-- TAB: DASHBOARD -->
+      <section id="tab-dashboard" class="space-y-6">
+        <!-- Filters -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Sınav Yılı</label>
+            <select id="filter-year" onchange="applyFilters()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">İlçe</label>
+            <select id="filter-district" onchange="onDistrictChange()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Okul</label>
+            <select id="filter-school" onchange="applyFilters()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Öğrenci / Kurum Ara</label>
+            <input id="filter-search" type="text" oninput="applyFilters()" placeholder="Ad Soyad, TC veya Kurum Kodu..." class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <p class="text-xs font-medium text-slate-500">Toplam Öğrenci</p>
+            <p id="kpi-count" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <p class="text-xs font-medium text-slate-500">Ortalama Puan</p>
+            <p id="kpi-avg-score" class="text-2xl font-extrabold text-blue-700 mt-1">0.00</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <p class="text-xs font-medium text-slate-500">En Yüksek Puan</p>
+            <p id="kpi-max-score" class="text-2xl font-extrabold text-emerald-600 mt-1">0.00</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <p class="text-xs font-medium text-slate-500">Ortalama Toplam Net</p>
+            <p id="kpi-avg-net" class="text-2xl font-extrabold text-amber-600 mt-1">0.00</p>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-700 mb-3">Ders Bazlı Ortalama Netler</h3>
+            <div class="h-64"><canvas id="chart-subjects"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-700 mb-3">Puan Dağılımı</h3>
+            <div class="h-64"><canvas id="chart-scores"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Rankings -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-700 mb-3"><i class="fa-solid fa-trophy text-amber-500 mr-2"></i>İlçe Sıralaması</h3>
+            <div class="overflow-x-auto max-h-80 overflow-y-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 sticky top-0">
+                  <tr>
+                    <th class="px-3 py-2">#</th>
+                    <th class="px-3 py-2">İlçe</th>
+                    <th class="px-3 py-2 text-right">Öğrenci</th>
+                    <th class="px-3 py-2 text-right">Ort. Puan</th>
+                    <th class="px-3 py-2 text-right">Ort. Net</th>
+                  </tr>
+                </thead>
+                <tbody id="district-ranking-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-700 mb-3"><i class="fa-solid fa-school text-blue-600 mr-2"></i>Okul Sıralaması</h3>
+            <div class="overflow-x-auto max-h-80 overflow-y-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 sticky top-0">
+                  <tr>
+                    <th class="px-3 py-2">#</th>
+                    <th class="px-3 py-2">Okul</th>
+                    <th class="px-3 py-2">İlçe</th>
+                    <th class="px-3 py-2 text-right">Öğr.</th>
+                    <th class="px-3 py-2 text-right">Ort. Puan</th>
+                    <th class="px-3 py-2 text-right">Ort. Net</th>
+                  </tr>
+                </thead>
+                <tbody id="school-ranking-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-700">Öğrenci Sonuç Listesi <span id="table-count" class="text-slate-400 font-normal ml-1">(0)</span></h3>
+            <div class="flex items-center gap-2 text-xs">
+              <button onclick="prevPage()" class="px-2.5 py-1 border rounded-lg hover:bg-slate-50">Önceki</button>
+              <span id="page-info" class="font-medium text-slate-600">1 / 1</span>
+              <button onclick="nextPage()" class="px-2.5 py-1 border rounded-lg hover:bg-slate-50">Sonraki</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50 text-slate-600 uppercase">
+                <tr>
+                  <th class="px-3 py-2.5">Yıl</th>
+                  <th class="px-3 py-2.5">İlçe</th>
+                  <th class="px-3 py-2.5">Okul</th>
+                  <th class="px-3 py-2.5">Ad Soyad</th>
+                  <th class="px-3 py-2.5 text-right">Puan</th>
+                  <th class="px-3 py-2.5 text-right">Genel %</th>
+                  <th class="px-3 py-2.5 text-right">İl %</th>
+                  <th class="px-3 py-2.5 text-right">Top. Net</th>
+                  <th class="px-3 py-2.5 text-center">Karne</th>
+                </tr>
+              </thead>
+              <tbody id="results-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: YEARLY AVERAGES -->
+      <section id="tab-yearly" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">İlçe Filtresi</label>
+            <select id="yearly-district" onchange="onYearlyDistrictChange()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Okul Filtresi</label>
+            <select id="yearly-school" onchange="renderYearlyAverages()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-700 mb-3">Yıllara Göre Ortalama Puan</h3>
+            <div class="h-64"><canvas id="chart-yearly-score"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <h3 class="text-sm font-bold text-slate-700 mb-3">Yıllara Göre Ortalama Toplam Net</h3>
+            <div class="h-64"><canvas id="chart-yearly-net"></canvas></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 overflow-x-auto">
+          <h3 class="text-sm font-bold text-slate-700 mb-3">Yıl Bazlı Ortalama Tablosu</h3>
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-600">
+              <tr>
+                <th class="px-3 py-2">Yıl</th>
+                <th class="px-3 py-2 text-right">Öğrenci</th>
+                <th class="px-3 py-2 text-right">Ort. Puan</th>
+                <th class="px-3 py-2 text-right">En Yüksek</th>
+                <th class="px-3 py-2 text-right">Top. Net</th>
+                <th class="px-3 py-2 text-right">Türkçe</th>
+                <th class="px-3 py-2 text-right">Mat.</th>
+                <th class="px-3 py-2 text-right">Fen</th>
+                <th class="px-3 py-2 text-right">İnkılap</th>
+                <th class="px-3 py-2 text-right">Din</th>
+                <th class="px-3 py-2 text-right">Y.Dil</th>
+              </tr>
+            </thead>
+            <tbody id="yearly-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: UPLOAD -->
+      <section id="tab-upload" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 max-w-3xl mx-auto">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg font-bold text-slate-800">Excel Verisi Yükle</h2>
+              <p class="text-xs text-slate-500">Önce hedef sınav yılını seçin, ardından Excel (.xlsx / .xls) dosyasını yükleyin.</p>
+            </div>
+            <button id="download-sample-excel-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              <i class="fa-solid fa-download mr-1.5"></i>Örnek Excel İndir
+            </button>
+          </div>
+
+          <div class="mb-5">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">1. Aktarılacak Sınav Yılını Seçin</label>
+            <select id="upload-target-year" onchange="onUploadYearChange()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">-- Yıl Seçiniz --</option>
+            </select>
+          </div>
+
+          <div id="drop-zone" class="border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center transition bg-slate-50 opacity-50 pointer-events-none">
+            <i class="fa-solid fa-cloud-arrow-up text-4xl text-blue-500 mb-3"></i>
+            <p class="text-sm font-semibold text-slate-700" id="drop-zone-label">Önce yukarıdan bir sınav yılı seçin</p>
+            <p class="text-xs text-slate-500 mt-1 mb-4">.xlsx veya .xls formatında dosya sürükleyin veya seçin</p>
+            <input type="file" id="excel-file-input" accept=".xlsx,.xls" class="hidden" />
+            <button type="button" onclick="document.getElementById('excel-file-input').click()" class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-xl">
+              Dosya Seç
+            </button>
+          </div>
+
+          <div id="upload-status" class="hidden mt-5 p-4 rounded-xl border text-xs"></div>
+        </div>
+      </section>
+
+      <!-- TAB: YEARS -->
+      <section id="tab-years" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Yıllar Yönetimi</h2>
+            <p class="text-xs text-slate-500">Sınav yıllarını ekleyebilir, düzenleyebilir veya ilgili yıla ait verileri silebilirsiniz.</p>
+          </div>
+          <button onclick="openYearModal()" class="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-xl">
+            <i class="fa-solid fa-plus mr-1"></i>Yeni Yıl Ekle
+          </button>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-600">
+              <tr>
+                <th class="px-4 py-3">Yıl</th>
+                <th class="px-4 py-3">Açıklama</th>
+                <th class="px-4 py-3 text-center">Öğrenci Sayısı</th>
+                <th class="px-4 py-3 text-center">Durum</th>
+                <th class="px-4 py-3 text-right">İşlemler</th>
+              </tr>
+            </thead>
+            <tbody id="years-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB: USERS -->
+      <section id="tab-users" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Kullanıcı Yönetimi</h2>
+            <p class="text-xs text-slate-500">İl, İlçe, Okul ve Yönetici hesaplarını düzenleyin.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="user-search" type="text" oninput="renderUsersTable()" placeholder="Kullanıcı / Kurum ara..." class="text-xs border border-slate-300 rounded-xl px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500" />
+            <button onclick="openUserModal()" class="px-3.5 py-2 bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold rounded-xl">
+              <i class="fa-solid fa-user-plus mr-1"></i>Yeni Kullanıcı
+            </button>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-600">
+              <tr>
+                <th class="px-4 py-3">Rol</th>
+                <th class="px-4 py-3">Kullanıcı Adı</th>
+                <th class="px-4 py-3">İlçe</th>
+                <th class="px-4 py-3">Kurum Adı</th>
+                <th class="px-4 py-3 text-right">İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="users-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: REPORT CARD -->
+  <div id="report-card-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b pb-3 mb-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-800">Öğrenci Sınav Karnesi</h3>
+          <p id="rc-subtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeModal('report-card-modal')" class="no-print text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="rc-content" class="space-y-4 text-xs"></div>
+      <div class="mt-5 flex justify-end gap-2 no-print">
+        <button onclick="window.print()" class="px-4 py-2 bg-blue-700 text-white rounded-xl text-xs font-semibold"><i class="fa-solid fa-print mr-1"></i>Yazdır</button>
+        <button onclick="closeModal('report-card-modal')" class="px-4 py-2 bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: YEAR -->
+  <div id="year-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="year-modal-title" class="text-base font-bold text-slate-800 mb-4">Yıl Ekle</h3>
+      <form id="year-form" class="space-y-3 text-xs">
+        <input type="hidden" id="year-orig" />
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Yıl</label>
+          <input id="year-input" type="number" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Açıklama</label>
+          <input id="year-desc" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input id="year-active" type="checkbox" checked class="rounded" />
+          <span class="font-medium text-slate-700">Aktif</span>
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('year-modal')" class="px-4 py-2 bg-slate-100 rounded-xl font-semibold">İptal</button>
+          <button type="submit" class="px-4 py-2 bg-blue-700 text-white rounded-xl font-semibold">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: USER -->
+  <div id="user-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="user-modal-title" class="text-base font-bold text-slate-800 mb-4">Kullanıcı Düzenle</h3>
+      <form id="user-form" class="space-y-3 text-xs">
+        <input type="hidden" id="user-orig" />
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Rol</label>
+          <select id="user-role" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            <option value="okul">Okul</option>
+            <option value="ilce">İlçe</option>
+            <option value="il">İl</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Kullanıcı Adı</label>
+            <input id="user-username" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Şifre</label>
+            <input id="user-password" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">İlçe</label>
+            <input id="user-district" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Kurum Kodu</label>
+            <input id="user-code" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">Kurum Adı</label>
+          <input id="user-name" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('user-modal')" class="px-4 py-2 bg-slate-100 rounded-xl font-semibold">İptal</button>
+          <button type="submit" class="px-4 py-2 bg-blue-700 text-white rounded-xl font-semibold">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM -->
+  <div id="confirm-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-800 mb-2">Onay</h3>
+      <p id="confirm-message" class="text-xs text-slate-600 mb-5"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('confirm-modal')" class="px-4 py-2 bg-slate-100 rounded-xl text-xs font-semibold">Vazgeç</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold">Evet, Sil</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ------------------------------------------------------------------
+    // 1. SUPABASE CONFIG
+    // ------------------------------------------------------------------
+    const SUPABASE_URL = 'https://dkuoahxtaavlbvlhuchn.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_OT1jR2O43M-QN9CM8gS5mw_43VPIDHp';
+    const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+    // ------------------------------------------------------------------
+    // 2. DEFAULT DATA & STATE
+    // ------------------------------------------------------------------
+    const DEFAULT_YEARS = [
+      { yil: 2026, aciklama: '2026 LGS Merkezi Sınav', aktif: true },
+      { yil: 2025, aciklama: '2025 LGS Merkezi Sınav', aktif: true },
+      { yil: 2024, aciklama: '2024 LGS Merkezi Sınav', aktif: true },
+      { yil: 2023, aciklama: '2023 LGS Merkezi Sınav', aktif: true },
+      { yil: 2022, aciklama: '2022 LGS Merkezi Sınav', aktif: true }
+    ];
+
+    const DEFAULT_USERS = [
+      { rol: 'admin', kullanici_adi: 'admin', sifre: 'Admin123456', il: 'RİZE', ilce: '', kurum_kodu: '', kurum_adi: 'Sistem Yöneticisi', tipi: '', yukleme_yetkisi: true, izleme_yetkisi: true },
+      { rol: 'il', kullanici_adi: 'Rize', sifre: '123456', il: 'Rize', ilce: '', kurum_kodu: '', kurum_adi: 'Rize İl Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'ARDEŞEN', sifre: '123456', il: 'RİZE', ilce: 'ARDEŞEN', kurum_kodu: '', kurum_adi: 'ARDEŞEN İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'ÇAMLIHEMŞİN', sifre: '123456', il: 'RİZE', ilce: 'ÇAMLIHEMŞİN', kurum_kodu: '', kurum_adi: 'ÇAMLIHEMŞİN İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'ÇAYELİ', sifre: '123456', il: 'RİZE', ilce: 'ÇAYELİ', kurum_kodu: '', kurum_adi: 'ÇAYELİ İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'DEREPAZARI', sifre: '123456', il: 'RİZE', ilce: 'DEREPAZARI', kurum_kodu: '', kurum_adi: 'DEREPAZARI İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'FINDIKLI', sifre: '123456', il: 'RİZE', ilce: 'FINDIKLI', kurum_kodu: '', kurum_adi: 'FINDIKLI İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'GÜNEYSU', sifre: '123456', il: 'RİZE', ilce: 'GÜNEYSU', kurum_kodu: '', kurum_adi: 'GÜNEYSU İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'HEMŞİN', sifre: '123456', il: 'RİZE', ilce: 'HEMŞİN', kurum_kodu: '', kurum_adi: 'HEMŞİN İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'İKİZDERE', sifre: '123456', il: 'RİZE', ilce: 'İKİZDERE', kurum_kodu: '', kurum_adi: 'İKİZDERE İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'İYİDERE', sifre: '123456', il: 'RİZE', ilce: 'İYİDERE', kurum_kodu: '', kurum_adi: 'İYİDERE İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'KALKANDERE', sifre: '123456', il: 'RİZE', ilce: 'KALKANDERE', kurum_kodu: '', kurum_adi: 'KALKANDERE İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'MERKEZ', sifre: '123456', il: 'RİZE', ilce: 'MERKEZ', kurum_kodu: '', kurum_adi: 'MERKEZ İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'ilce', kullanici_adi: 'PAZAR', sifre: '123456', il: 'RİZE', ilce: 'PAZAR', kurum_kodu: '', kurum_adi: 'PAZAR İlçe Milli Eğitim Müdürlüğü', tipi: '', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'okul', kullanici_adi: '758587', sifre: '758587', il: 'RİZE', ilce: 'GÜNEYSU', kurum_kodu: '758587', kurum_adi: 'Kaptan Ahmet Erdoğan Anadolu İmam Hatip Lisesi', tipi: 'Resmi', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'okul', kullanici_adi: '703485', sifre: '703485', il: 'RİZE', ilce: 'ÇAYELİ', kurum_kodu: '703485', kurum_adi: 'Yamantürk Ortaokulu', tipi: 'Resmi', yukleme_yetkisi: false, izleme_yetkisi: true },
+      { rol: 'okul', kullanici_adi: '712269', sifre: '712269', il: 'RİZE', ilce: 'MERKEZ', kurum_kodu: '712269', kurum_adi: 'Merkez Atatürk Ortaokulu', tipi: 'Resmi', yukleme_yetkisi: false, izleme_yetkisi: true }
+    ];
+
+    let USERS = JSON.parse(localStorage.getItem('rize_lgs_users_v1') || 'null') || DEFAULT_USERS;
+    let YEARS = JSON.parse(localStorage.getItem('rize_lgs_years_v1') || 'null') || DEFAULT_YEARS;
+    let EXAM_DATA = JSON.parse(localStorage.getItem('rize_lgs_data_v1') || '[]');
+    let DATA_SOURCE = localStorage.getItem('rize_lgs_data_source') || 'Yerel (Boş)';
+    let CURRENT_USER = null;
+    let SCHOOL_MAP = {};
+    let FILTERED_DATA = [];
+    let currentPage = 1;
+    const pageSize = 25;
+
+    let chartSubjects = null;
+    let chartScores = null;
+    let chartYearlyScore = null;
+    let chartYearlyNet = null;
+
+    function rebuildSchoolMap() {
+      SCHOOL_MAP = {};
+      USERS.filter(u => u.rol === 'okul' && u.kurum_kodu).forEach(u => {
+        SCHOOL_MAP[String(u.kurum_kodu).trim()] = {
+          adi: u.kurum_adi || u.kurum_kodu,
+          ilce: u.ilce || ''
+        };
+      });
+    }
+    rebuildSchoolMap();
+
+    function saveUsersToStorage() { localStorage.setItem('rize_lgs_users_v1', JSON.stringify(USERS)); }
+    function saveYearsToStorage() { localStorage.setItem('rize_lgs_years_v1', JSON.stringify(YEARS)); }
+
+    function showToast(msg, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-blue-700 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    // ------------------------------------------------------------------
+    // 3. SUPABASE SYNC
+    // ------------------------------------------------------------------
+    async function syncFromSupabase(silent = false) {
+      if (!sb) return;
+      try {
+        const { data: dbUsers, error: uErr } = await sb.from('kullanicilar').select('*');
+        if (!uErr && Array.isArray(dbUsers) && dbUsers.length > 0) {
+          USERS = dbUsers;
+          saveUsersToStorage();
+          rebuildSchoolMap();
+        }
+
+        const { data: dbYears, error: yErr } = await sb.from('yillar').select('yil, aciklama, aktif').order('yil', { ascending: false });
+        if (!yErr && Array.isArray(dbYears) && dbYears.length > 0) {
+          YEARS = dbYears;
+          saveYearsToStorage();
+        }
+
+        let allStudents = [];
+        let from = 0;
+        const limit = 1000;
+        let hasMore = true;
+        while (hasMore) {
+          const { data: chunk, error: sErr } = await sb
+            .from('ogrenciler')
+            .select('yil, kurum_kodu, kurum_adi, ilce, tc, ad_soyad, puan, genel_yuzde, il_yuzde, tr, mat, fen, ink, din, ydil, toplam_net')
+            .range(from, from + limit - 1);
+          if (sErr) throw sErr;
+          if (chunk && chunk.length > 0) {
+            allStudents = allStudents.concat(chunk);
+            from += limit;
+            hasMore = chunk.length === limit;
+          } else {
+            hasMore = false;
+          }
+        }
+
+        EXAM_DATA = allStudents;
+        DATA_SOURCE = allStudents.length > 0 ? 'Supabase Veritabanı' : 'Supabase (Boş)';
+        try {
+          localStorage.setItem('rize_lgs_data_v1', JSON.stringify(EXAM_DATA));
+          localStorage.setItem('rize_lgs_data_source', DATA_SOURCE);
+        } catch (e) {}
+
+        const badge = document.getElementById('data-source-badge');
+        if (badge) badge.textContent = DATA_SOURCE;
+
+        if (CURRENT_USER) {
+          populateFilters();
+          applyFilters();
+          if (!document.getElementById('tab-years').classList.contains('hidden')) renderYearsTable();
+          if (!document.getElementById('tab-users').classList.contains('hidden')) renderUsersTable();
+          if (!document.getElementById('tab-upload').classList.contains('hidden')) populateUploadYearSelect();
+          if (!document.getElementById('tab-yearly').classList.contains('hidden')) renderYearlyAverages();
+        }
+        if (!silent) showToast('Veriler Supabase ile senkronize edildi.', 'success');
+      } catch (err) {
+        console.warn('Supabase hatası:', err);
+        if (!silent) showToast('Supabase uyarısı: ' + err.message, 'warning');
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 4. AUTH
+    // ------------------------------------------------------------------
+    function fillLogin(u, p) {
+      document.getElementById('login-username').value = u;
+      document.getElementById('login-password').value = p;
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const u = document.getElementById('login-username').value.trim();
+      const p = document.getElementById('login-password').value.trim();
+      const found = USERS.find(x => String(x.kullanici_adi).toLowerCase() === u.toLowerCase() && String(x.sifre) === p);
+      if (!found) {
+        showToast('Kullanıcı adı veya şifre hatalı!', 'error');
+        return;
+      }
+      CURRENT_USER = found;
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      document.getElementById('user-display-name').textContent = found.kurum_adi || found.kullanici_adi;
+      document.getElementById('user-role-badge').textContent = found.rol.toUpperCase();
+      document.getElementById('data-source-badge').textContent = DATA_SOURCE;
+
+      document.querySelectorAll('.admin-only').forEach(el => {
+        if (found.rol === 'admin') el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      switchTab('dashboard');
+      populateFilters();
+      applyFilters();
+      syncFromSupabase(true);
+      showToast(`Hoş geldiniz, ${found.kurum_adi || found.kullanici_adi}`, 'success');
+    });
+
+    function logout() {
+      CURRENT_USER = null;
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      if (tab === 'years') renderYearsTable();
+      if (tab === 'users') renderUsersTable();
+      if (tab === 'upload') populateUploadYearSelect();
+      if (tab === 'yearly') {
+        populateYearlyFilters();
+        renderYearlyAverages();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 5. FILTERS & DASHBOARD
+    // ------------------------------------------------------------------
+    function populateFilters() {
+      populateYearFilter();
+      const distSel = document.getElementById('filter-district');
+      const districts = [...new Set([...USERS.map(u => u.ilce).filter(Boolean), ...EXAM_DATA.map(r => r.ilce).filter(Boolean)])].sort();
+      distSel.innerHTML = '<option value="ALL">Tüm İlçeler</option>' + districts.map(d => `<option value="${d}">${d}</option>`).join('');
+      if (CURRENT_USER.rol === 'ilce') {
+        distSel.value = CURRENT_USER.ilce;
+        distSel.disabled = true;
+      } else if (CURRENT_USER.rol === 'okul') {
+        distSel.value = CURRENT_USER.ilce;
+        distSel.disabled = true;
+      } else {
+        distSel.disabled = false;
+      }
+      updateSchoolFilterOptions();
+    }
+
+    function populateYearFilter() {
+      const sel = document.getElementById('filter-year');
+      const prev = sel.value;
+      const activeYears = YEARS.filter(y => y.aktif).sort((a, b) => b.yil - a.yil);
+      sel.innerHTML = '<option value="ALL">Tüm Yıllar</option>' + activeYears.map(y => `<option value="${y.yil}">${y.yil}</option>`).join('');
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    }
+
+    function onDistrictChange() {
+      updateSchoolFilterOptions();
+      applyFilters();
+    }
+
+    function updateSchoolFilterOptions() {
+      const dist = document.getElementById('filter-district').value;
+      const schSel = document.getElementById('filter-school');
+      const schools = USERS.filter(u => u.rol === 'okul' && (dist === 'ALL' || u.ilce === dist));
+      schSel.innerHTML = '<option value="ALL">Tüm Okullar</option>' + schools.map(s => `<option value="${s.kurum_kodu}">${s.kurum_adi} (${s.kurum_kodu})</option>`).join('');
+      if (CURRENT_USER.rol === 'okul') {
+        schSel.value = CURRENT_USER.kurum_kodu;
+        schSel.disabled = true;
+      } else {
+        schSel.disabled = false;
+      }
+    }
+
+    function applyFilters() {
+      const y = document.getElementById('filter-year').value;
+      const d = document.getElementById('filter-district').value;
+      const s = document.getElementById('filter-school').value;
+      const q = document.getElementById('filter-search').value.trim().toLowerCase();
+
+      FILTERED_DATA = EXAM_DATA.filter(r => {
+        if (y !== 'ALL' && String(r.yil) !== y) return false;
+        if (d !== 'ALL' && String(r.ilce || '').toUpperCase() !== d.toUpperCase()) return false;
+        if (s !== 'ALL' && String(r.kurum_kodu) !== s) return false;
+        if (q) {
+          const hay = `${r.ad_soyad || ''} ${r.tc || ''} ${r.kurum_kodu || ''} ${r.kurum_adi || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => Number(b.puan || 0) - Number(a.puan || 0));
+
+      currentPage = 1;
+      updateKPIs();
+      updateCharts();
+      renderRankings();
+      renderTable();
+    }
+
+    function updateKPIs() {
+      const n = FILTERED_DATA.length;
+      document.getElementById('kpi-count').textContent = n.toLocaleString('tr-TR');
+      if (n === 0) {
+        document.getElementById('kpi-avg-score').textContent = '0.00';
+        document.getElementById('kpi-max-score').textContent = '0.00';
+        document.getElementById('kpi-avg-net').textContent = '0.00';
+        return;
+      }
+      const sumScore = FILTERED_DATA.reduce((a, b) => a + Number(b.puan || 0), 0);
+      const maxScore = Math.max(...FILTERED_DATA.map(r => Number(r.puan || 0)));
+      const sumNet = FILTERED_DATA.reduce((a, b) => a + Number(b.toplam_net || 0), 0);
+      document.getElementById('kpi-avg-score').textContent = (sumScore / n).toFixed(2);
+      document.getElementById('kpi-max-score').textContent = maxScore.toFixed(2);
+      document.getElementById('kpi-avg-net').textContent = (sumNet / n).toFixed(2);
+    }
+
+    function updateCharts() {
+      const n = FILTERED_DATA.length || 1;
+      const avg = key => FILTERED_DATA.reduce((a, r) => a + Number((r[key] && r[key].net) || 0), 0) / n;
+
+      if (chartSubjects) chartSubjects.destroy();
+      chartSubjects = new Chart(document.getElementById('chart-subjects'), {
+        type: 'bar',
+        data: {
+          labels: ['Türkçe', 'Matematik', 'Fen', 'İnkılap', 'Din', 'Y. Dil'],
+          datasets: [{
+            label: 'Ortalama Net',
+            data: [avg('tr'), avg('mat'), avg('fen'), avg('ink'), avg('din'), avg('ydil')].map(v => +v.toFixed(2)),
+            backgroundColor: ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2'],
+            borderRadius: 6
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      const bins = [0, 0, 0, 0, 0];
+      FILTERED_DATA.forEach(r => {
+        const p = Number(r.puan || 0);
+        if (p < 200) bins[0]++;
+        else if (p < 300) bins[1]++;
+        else if (p < 380) bins[2]++;
+        else if (p < 440) bins[3]++;
+        else bins[4]++;
+      });
+
+      if (chartScores) chartScores.destroy();
+      chartScores = new Chart(document.getElementById('chart-scores'), {
+        type: 'bar',
+        data: {
+          labels: ['<200', '200-299', '300-379', '380-439', '440-500'],
+          datasets: [{ label: 'Öğrenci Sayısı', data: bins, backgroundColor: '#1e40af', borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function renderRankings() {
+      const distMap = {};
+      const schMap = {};
+      FILTERED_DATA.forEach(r => {
+        const d = r.ilce || 'BELİRSİZ';
+        if (!distMap[d]) distMap[d] = { name: d, count: 0, score: 0, net: 0 };
+        distMap[d].count++;
+        distMap[d].score += Number(r.puan || 0);
+        distMap[d].net += Number(r.toplam_net || 0);
+
+        const k = r.kurum_kodu || 'BELİRSİZ';
+        const sName = r.kurum_adi || (SCHOOL_MAP[k] && SCHOOL_MAP[k].adi) || k;
+        if (!schMap[k]) schMap[k] = { name: sName, ilce: d, count: 0, score: 0, net: 0 };
+        schMap[k].count++;
+        schMap[k].score += Number(r.puan || 0);
+        schMap[k].net += Number(r.toplam_net || 0);
+      });
+
+      const dList = Object.values(distMap).map(x => ({ ...x, avgP: x.score / x.count, avgN: x.net / x.count })).sort((a, b) => b.avgP - a.avgP);
+      document.getElementById('district-ranking-body').innerHTML = dList.map((x, i) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold">${i + 1}</td>
+          <td class="px-3 py-2 font-medium">${x.name}</td>
+          <td class="px-3 py-2 text-right">${x.count}</td>
+          <td class="px-3 py-2 text-right font-bold text-blue-700">${x.avgP.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${x.avgN.toFixed(2)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">Veri yok</td></tr>';
+
+      const sList = Object.values(schMap).map(x => ({ ...x, avgP: x.score / x.count, avgN: x.net / x.count })).sort((a, b) => b.avgP - a.avgP);
+      document.getElementById('school-ranking-body').innerHTML = sList.map((x, i) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-bold">${i + 1}</td>
+          <td class="px-3 py-2 font-medium">${x.name}</td>
+          <td class="px-3 py-2 text-slate-500">${x.ilce}</td>
+          <td class="px-3 py-2 text-right">${x.count}</td>
+          <td class="px-3 py-2 text-right font-bold text-blue-700">${x.avgP.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${x.avgN.toFixed(2)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="px-3 py-4 text-center text-slate-400">Veri yok</td></tr>';
+    }
+
+    function renderTable() {
+      const total = FILTERED_DATA.length;
+      const maxP = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > maxP) currentPage = maxP;
+      const start = (currentPage - 1) * pageSize;
+      const slice = FILTERED_DATA.slice(start, start + pageSize);
+
+      document.getElementById('table-count').textContent = `(${total.toLocaleString('tr-TR')})`;
+      document.getElementById('page-info').textContent = `${currentPage} / ${maxP}`;
+
+      document.getElementById('results-body').innerHTML = slice.map((r, idx) => `
+        <tr class="hover:bg-blue-50/40">
+          <td class="px-3 py-2">${r.yil}</td>
+          <td class="px-3 py-2">${r.ilce || '-'}</td>
+          <td class="px-3 py-2">${r.kurum_adi || r.kurum_kodu || '-'}</td>
+          <td class="px-3 py-2 font-semibold">${r.ad_soyad || '-'}</td>
+          <td class="px-3 py-2 text-right font-bold text-blue-700">${Number(r.puan || 0).toFixed(4)}</td>
+          <td class="px-3 py-2 text-right">%${Number(r.genel_yuzde || 0).toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">%${Number(r.il_yuzde || 0).toFixed(2)}</td>
+          <td class="px-3 py-2 text-right font-semibold">${Number(r.toplam_net || 0).toFixed(2)}</td>
+          <td class="px-3 py-2 text-center">
+            <button onclick="openReportCard(${start + idx})" class="text-blue-700 hover:underline font-semibold">Gör</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Kayıt bulunamadı.</td></tr>';
+    }
+
+    function prevPage() { if (currentPage > 1) { currentPage--; renderTable(); } }
+    function nextPage() {
+      const maxP = Math.max(1, Math.ceil(FILTERED_DATA.length / pageSize));
+      if (currentPage < maxP) { currentPage++; renderTable(); }
+    }
+
+    function openReportCard(idx) {
+      const r = FILTERED_DATA[idx];
+      if (!r) return;
+      document.getElementById('rc-subtitle').textContent = `${r.yil} LGS • ${r.ilce || ''} • ${r.kurum_adi || r.kurum_kodu || ''}`;
+      const subjects = [['Türkçe', r.tr], ['Matematik', r.mat], ['Fen Bilimleri', r.fen], ['İnkılap Tarihi', r.ink], ['Din Kültürü', r.din], ['Yabancı Dil', r.ydil]];
+      document.getElementById('rc-content').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-xl border">
+          <div><div class="text-slate-500">Ad Soyad</div><div class="font-bold">${r.ad_soyad || '-'}</div></div>
+          <div><div class="text-slate-500">Sınav Puanı</div><div class="font-bold text-blue-700">${Number(r.puan || 0).toFixed(4)}</div></div>
+          <div><div class="text-slate-500">Genel / İl %</div><div class="font-bold">%${Number(r.genel_yuzde || 0).toFixed(2)} / %${Number(r.il_yuzde || 0).toFixed(2)}</div></div>
+          <div><div class="text-slate-500">Toplam Net</div><div class="font-bold text-emerald-700">${Number(r.toplam_net || 0).toFixed(2)}</div></div>
+        </div>
+        <table class="w-full text-xs border">
+          <thead class="bg-slate-100"><tr><th class="p-2 text-left">Ders</th><th class="p-2 text-right">Doğru</th><th class="p-2 text-right">Yanlış</th><th class="p-2 text-right">Boş</th><th class="p-2 text-right">Net</th></tr></thead>
+          <tbody class="divide-y">
+            ${subjects.map(([name, obj]) => {
+              const o = obj || { d: 0, y: 0, b: 0, net: 0 };
+              return `<tr><td class="p-2 font-medium">${name}</td><td class="p-2 text-right">${o.d}</td><td class="p-2 text-right">${o.y}</td><td class="p-2 text-right">${o.b}</td><td class="p-2 text-right font-bold">${Number(o.net || 0).toFixed(2)}</td></tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+      document.getElementById('report-card-modal').classList.remove('hidden');
+    }
+
+    // ------------------------------------------------------------------
+    // 6. YEARLY AVERAGES
+    // ------------------------------------------------------------------
+    function populateYearlyFilters() {
+      const distSel = document.getElementById('yearly-district');
+      const districts = [...new Set([...USERS.map(u => u.ilce).filter(Boolean), ...EXAM_DATA.map(r => r.ilce).filter(Boolean)])].sort();
+      distSel.innerHTML = '<option value="ALL">Tüm İlçeler</option>' + districts.map(d => `<option value="${d}">${d}</option>`).join('');
+      if (CURRENT_USER.rol === 'ilce' || CURRENT_USER.rol === 'okul') {
+        distSel.value = CURRENT_USER.ilce;
+        distSel.disabled = true;
+      } else distSel.disabled = false;
+      onYearlyDistrictChange(false);
+    }
+
+    function onYearlyDistrictChange(render = true) {
+      const d = document.getElementById('yearly-district').value;
+      const schSel = document.getElementById('yearly-school');
+      const schools = USERS.filter(u => u.rol === 'okul' && (d === 'ALL' || u.ilce === d));
+      schSel.innerHTML = '<option value="ALL">Tüm Okullar</option>' + schools.map(s => `<option value="${s.kurum_kodu}">${s.kurum_adi}</option>`).join('');
+      if (CURRENT_USER.rol === 'okul') {
+        schSel.value = CURRENT_USER.kurum_kodu;
+        schSel.disabled = true;
+      } else schSel.disabled = false;
+      if (render) renderYearlyAverages();
+    }
+
+    function renderYearlyAverages() {
+      const d = document.getElementById('yearly-district').value;
+      const s = document.getElementById('yearly-school').value;
+      const rows = EXAM_DATA.filter(r => {
+        if (d !== 'ALL' && String(r.ilce || '').toUpperCase() !== d.toUpperCase()) return false;
+        if (s !== 'ALL' && String(r.kurum_kodu) !== s) return false;
+        return true;
+      });
+      const byYear = {};
+      rows.forEach(r => {
+        const y = r.yil;
+        if (!byYear[y]) byYear[y] = [];
+        byYear[y].push(r);
+      });
+      const years = Object.keys(byYear).sort((a, b) => a - b);
+      const summary = years.map(y => {
+        const arr = byYear[y];
+        const n = arr.length;
+        const avgS = key => arr.reduce((a, r) => a + Number((r[key] && r[key].net) || 0), 0) / n;
+        return {
+          yil: y,
+          count: n,
+          avgP: arr.reduce((a, r) => a + Number(r.puan || 0), 0) / n,
+          maxP: Math.max(...arr.map(r => Number(r.puan || 0))),
+          avgN: arr.reduce((a, r) => a + Number(r.toplam_net || 0), 0) / n,
+          tr: avgS('tr'), mat: avgS('mat'), fen: avgS('fen'), ink: avgS('ink'), din: avgS('din'), ydil: avgS('ydil')
+        };
+      });
+
+      document.getElementById('yearly-table-body').innerHTML = summary.map(x => `
+        <tr>
+          <td class="px-3 py-2 font-bold">${x.yil}</td>
+          <td class="px-3 py-2 text-right">${x.count}</td>
+          <td class="px-3 py-2 text-right font-bold text-blue-700">${x.avgP.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right text-emerald-700 font-semibold">${x.maxP.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right font-bold">${x.avgN.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${x.tr.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${x.mat.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${x.fen.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${x.ink.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${x.din.toFixed(2)}</td>
+          <td class="px-3 py-2 text-right">${x.ydil.toFixed(2)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="11" class="px-3 py-6 text-center text-slate-400">Veri bulunamadı.</td></tr>';
+
+      if (chartYearlyScore) chartYearlyScore.destroy();
+      chartYearlyScore = new Chart(document.getElementById('chart-yearly-score'), {
+        type: 'line',
+        data: { labels: summary.map(x => x.yil), datasets: [{ label: 'Ortalama Puan', data: summary.map(x => +x.avgP.toFixed(2)), borderColor: '#1d4ed8', backgroundColor: 'rgba(29,78,216,0.1)', fill: true, tension: 0.3 }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      if (chartYearlyNet) chartYearlyNet.destroy();
+      chartYearlyNet = new Chart(document.getElementById('chart-yearly-net'), {
+        type: 'line',
+        data: { labels: summary.map(x => x.yil), datasets: [{ label: 'Ortalama Toplam Net', data: summary.map(x => +x.avgN.toFixed(2)), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.1)', fill: true, tension: 0.3 }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // 7. EXCEL UPLOAD
+    // ------------------------------------------------------------------
+    function populateUploadYearSelect() {
+      const sel = document.getElementById('upload-target-year');
+      const prev = sel.value;
+      const sorted = [...YEARS].sort((a, b) => b.yil - a.yil);
+      sel.innerHTML = '<option value="">-- Yıl Seçiniz --</option>' + sorted.map(y => {
+        const cnt = EXAM_DATA.filter(r => Number(r.yil) === Number(y.yil)).length;
+        return `<option value="${y.yil}">${y.yil} (${cnt} kayıt)</option>`;
+      }).join('');
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+      onUploadYearChange();
+    }
+
+    function onUploadYearChange() {
+      const y = document.getElementById('upload-target-year').value;
+      const dz = document.getElementById('drop-zone');
+      const lbl = document.getElementById('drop-zone-label');
+      if (y) {
+        dz.classList.remove('opacity-50', 'pointer-events-none');
+        lbl.textContent = `${y} yılı için Excel dosyasını buraya sürükleyin`;
+      } else {
+        dz.classList.add('opacity-50', 'pointer-events-none');
+        lbl.textContent = 'Önce yukarıdan bir sınav yılı seçin';
+      }
+    }
+
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('excel-file-input');
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('border-blue-500', 'bg-blue-50'); });
+    dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('border-blue-500', 'bg-blue-50'); });
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('border-blue-500', 'bg-blue-50');
+      const f = e.dataTransfer.files[0];
+      if (f) handleExcelFile(f);
+    });
+    fileInput.addEventListener('change', e => {
+      const f = e.target.files[0];
+      if (f) handleExcelFile(f);
+      fileInput.value = '';
+    });
+
+    function numVal(v) {
+      if (v === null || v === undefined || v === '') return 0;
+      const n = parseFloat(String(v).replace(',', '.'));
+      return isNaN(n) ? 0 : n;
+    }
+
+    function normKey(s) {
+      return String(s || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase()
+        .replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c');
+    }
+
+    function pickField(row, candidates) {
+      const keys = Object.keys(row);
+      for (const c of candidates) {
+        const nc = normKey(c);
+        const found = keys.find(k => normKey(k) === nc || normKey(k).includes(nc));
+        if (found !== undefined && row[found] !== '') return row[found];
+      }
+      return '';
+    }
+
+    function pickSubject(row, aliases) {
+      const keys = Object.keys(row);
+      let d = 0, y = 0, b = 0, net = null;
+      for (const k of keys) {
+        const nk = normKey(k);
+        if (!aliases.some(a => nk.includes(normKey(a)))) continue;
+        if (nk.includes('dogru') || /\bd\b/.test(nk) || nk.endsWith(' 1') || nk.endsWith(' 1.0')) d = numVal(row[k]);
+        else if (nk.includes('yanlis') || /\by\b/.test(nk) || nk.endsWith(' 0') || nk.endsWith(' 0.0')) y = numVal(row[k]);
+        else if (nk.includes('bos') || /\bb\b/.test(nk)) b = numVal(row[k]);
+        else if (nk.includes('net') || /\bn\b/.test(nk)) net = numVal(row[k]);
+      }
+      if (net === null) net = +(d - y / 3).toFixed(2);
+      return { d, y, b, net: +net.toFixed(2) };
+    }
+
+    function handleExcelFile(file) {
+      const targetYear = Number(document.getElementById('upload-target-year').value);
+      if (!targetYear) { showToast('Lütfen önce hedef yılı seçin.', 'warning'); return; }
+      const statusBox = document.getElementById('upload-status');
+      statusBox.className = 'mt-5 p-4 rounded-xl border bg-blue-50 border-blue-200 text-blue-800 text-xs';
+      statusBox.innerHTML = 'Dosya okunuyor, lütfen bekleyin...';
+      statusBox.classList.remove('hidden');
+
+      const reader = new FileReader();
+      reader.onload = async function(evt) {
+        try {
+          const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
+          const sheetName = wb.SheetNames.includes('veri') ? 'veri' : wb.SheetNames[0];
+          const ws = wb.Sheets[sheetName];
+          const rawRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+          const parsed = rawRows.map(row => {
+            const kk = String(pickField(row, ['kurum kodu', 'kurum', 'okul kodu'])).trim();
+            const sm = SCHOOL_MAP[kk];
+            const tr = pickSubject(row, ['turkce', 'tur']);
+            const mat = pickSubject(row, ['matematik', 'mat']);
+            const fen = pickSubject(row, ['fen']);
+            const ink = pickSubject(row, ['inkilap', 'ink', 'tarih']);
+            const din = pickSubject(row, ['din']);
+            const ydil = pickSubject(row, ['yabanci dil', 'ydil', 'ingilizce', 'ing']);
+            const totalNet = +(tr.net + mat.net + fen.net + ink.net + din.net + ydil.net).toFixed(2);
+
+            return {
+              yil: targetYear,
+              kurum_kodu: kk,
+              kurum_adi: (sm && sm.adi) || String(pickField(row, ['okul adi', 'kurum adi']) || kk),
+              ilce: (sm && sm.ilce) || String(pickField(row, ['ilce']) || '').toUpperCase(),
+              tc: String(pickField(row, ['tc', 't.c.']) || ''),
+              ad_soyad: String(pickField(row, ['ad soyad', 'adi soyadi', 'ogrenci']) || ''),
+              puan: numVal(pickField(row, ['sinav puani', 'puan', 'lgs puani'])),
+              genel_yuzde: numVal(pickField(row, ['genel yuzdelik', 'genel %'])),
+              il_yuzde: numVal(pickField(row, ['il yuzdelik', 'il %'])),
+              tr, mat, fen, ink, din, ydil,
+              toplam_net: numVal(pickField(row, ['toplam net'])) || totalNet
+            };
+          }).filter(r => r.ad_soyad || r.kurum_kodu);
+
+          EXAM_DATA = EXAM_DATA.filter(r => Number(r.yil) !== targetYear).concat(parsed);
+
+          let sbMsg = '';
+          if (sb) {
+            try {
+              await sb.from('yillar').upsert([{ yil: targetYear, aciklama: `${targetYear} LGS Merkezi Sınav`, aktif: true }], { onConflict: 'yil' });
+              await sb.from('ogrenciler').delete().eq('yil', targetYear);
+              for (let i = 0; i < parsed.length; i += 500) {
+                const { error } = await sb.from('ogrenciler').insert(parsed.slice(i, i + 500));
+                if (error) throw error;
+              }
+              DATA_SOURCE = 'Supabase Veritabanı';
+              sbMsg = ' (Supabase veritabanına kaydedildi)';
+            } catch (err) {
+              sbMsg = ` (Supabase uyarısı: ${err.message})`;
+            }
+          }
+
+          try {
+            localStorage.setItem('rize_lgs_data_v1', JSON.stringify(EXAM_DATA));
+            localStorage.setItem('rize_lgs_data_source', DATA_SOURCE);
+          } catch (e) {}
+
+          document.getElementById('data-source-badge').textContent = DATA_SOURCE;
+          populateYearFilter();
+          populateUploadYearSelect();
+          applyFilters();
+
+          statusBox.className = 'mt-5 p-4 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-800 text-xs';
+          statusBox.innerHTML = `<i class="fa-solid fa-circle-check mr-2"></i><strong>${parsed.length}</strong> öğrenci kaydı <strong>${targetYear}</strong> yılına aktarıldı.${sbMsg}`;
+          showToast(`${parsed.length} kayıt ${targetYear} yılına aktarıldı.`, 'success');
+        } catch (err) {
+          statusBox.className = 'mt-5 p-4 rounded-xl border bg-rose-50 border-rose-200 text-rose-800 text-xs';
+          statusBox.textContent = 'Hata: ' + err.message;
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    document.getElementById('download-sample-excel-btn').addEventListener('click', () => {
+      const sample = [
+        {
+          'Kurum Kodu': '758587', 'İlçe': 'GÜNEYSU', 'TC': '11111111110', 'Ad Soyad': 'Örnek Öğrenci 1',
+          'Sınav Puanı': 485.5, 'Genel Yüzdelik': 0.5, 'İl Yüzdelik': 0.2,
+          'Türkçe D': 19, 'Türkçe Y': 1, 'Türkçe B': 0, 'Türkçe Net': 18.67,
+          'Matematik D': 18, 'Matematik Y': 1, 'Matematik B': 1, 'Matematik Net': 17.67,
+          'Fen D': 20, 'Fen Y': 0, 'Fen B': 0, 'Fen Net': 20,
+          'İnkılap D': 10, 'İnkılap Y': 0, 'İnkılap B': 0, 'İnkılap Net': 10,
+          'Din D': 10, 'Din Y': 0, 'Din B': 0, 'Din Net': 10,
+          'Yabancı Dil D': 9, 'Yabancı Dil Y': 1, 'Yabancı Dil B': 0, 'Yabancı Dil Net': 8.67,
+          'Toplam Net': 85.01
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sample);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'veri');
+      XLSX.writeFile(wb, 'ornek_lgs_veri.xlsx');
+    });
+
+    // ------------------------------------------------------------------
+    // 8. YEARS MANAGEMENT
+    // ------------------------------------------------------------------
+    function renderYearsTable() {
+      const sorted = [...YEARS].sort((a, b) => b.yil - a.yil);
+      document.getElementById('years-table-body').innerHTML = sorted.map(y => {
+        const cnt = EXAM_DATA.filter(r => Number(r.yil) === Number(y.yil)).length;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-bold">${y.yil}</td>
+            <td class="px-4 py-3 text-slate-600">${y.aciklama || ''}</td>
+            <td class="px-4 py-3 text-center font-semibold">${cnt.toLocaleString('tr-TR')}</td>
+            <td class="px-4 py-3 text-center">
+              <button onclick="toggleYearActive(${y.yil})" class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${y.aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                ${y.aktif ? 'Aktif' : 'Pasif'}
+              </button>
+            </td>
+            <td class="px-4 py-3 text-right space-x-1.5">
+              <button onclick="openYearModal(${y.yil})" class="px-2 py-1 bg-blue-50 text-blue-700 rounded-lg font-semibold">Düzenle</button>
+              <button onclick="confirmDeleteYearStudents(${y.yil}, ${cnt})" ${cnt === 0 ? 'disabled' : ''} class="px-2 py-1 bg-amber-50 text-amber-700 rounded-lg font-semibold disabled:opacity-40">Öğrencileri Sil</button>
+              <button onclick="confirmDeleteYear(${y.yil}, ${cnt})" class="px-2 py-1 bg-rose-50 text-rose-700 rounded-lg font-semibold">Sil</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openYearModal(yil = null) {
+      document.getElementById('year-modal-title').textContent = yil ? `${yil} Yılını Düzenle` : 'Yeni Yıl Ekle';
+      document.getElementById('year-orig').value = yil || '';
+      if (yil) {
+        const y = YEARS.find(x => Number(x.yil) === Number(yil));
+        document.getElementById('year-input').value = y.yil;
+        document.getElementById('year-desc').value = y.aciklama || '';
+        document.getElementById('year-active').checked = !!y.aktif;
+      } else {
+        document.getElementById('year-input').value = '';
+        document.getElementById('year-desc').value = '';
+        document.getElementById('year-active').checked = true;
+      }
+      document.getElementById('year-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('year-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const orig = document.getElementById('year-orig').value;
+      const yil = Number(document.getElementById('year-input').value);
+      const aciklama = document.getElementById('year-desc').value.trim() || `${yil} LGS Merkezi Sınav`;
+      const aktif = document.getElementById('year-active').checked;
+      if (orig) {
+        const idx = YEARS.findIndex(x => Number(x.yil) === Number(orig));
+        if (idx >= 0) YEARS[idx] = { yil, aciklama, aktif };
+      } else {
+        if (YEARS.some(x => Number(x.yil) === yil)) { showToast('Bu yıl zaten mevcut!', 'warning'); return; }
+        YEARS.push({ yil, aciklama, aktif });
+      }
+      saveYearsToStorage();
+      if (sb) sb.from('yillar').upsert([{ yil, aciklama, aktif }], { onConflict: 'yil' }).then(() => {});
+      populateYearFilter();
+      renderYearsTable();
+      closeModal('year-modal');
+    });
+
+    function toggleYearActive(yil) {
+      const y = YEARS.find(x => Number(x.yil) === Number(yil));
+      if (!y) return;
+      y.aktif = !y.aktif;
+      saveYearsToStorage();
+      if (sb) sb.from('yillar').update({ aktif: y.aktif }).eq('yil', Number(yil)).then(() => {});
+      populateYearFilter();
+      renderYearsTable();
+    }
+
+    function confirmDeleteYearStudents(yil, cnt) {
+      document.getElementById('confirm-title').textContent = 'Öğrenci Verilerini Sil';
+      document.getElementById('confirm-message').textContent = `${yil} yılına ait ${cnt} öğrenci kaydı silinecek. Yıl kaydı kalacaktır. Onaylıyor musunuz?`;
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        EXAM_DATA = EXAM_DATA.filter(r => Number(r.yil) !== Number(yil));
+        localStorage.setItem('rize_lgs_data_v1', JSON.stringify(EXAM_DATA));
+        if (sb) sb.from('ogrenciler').delete().eq('yil', Number(yil)).then(() => {});
+        renderYearsTable();
+        applyFilters();
+        closeModal('confirm-modal');
+        showToast(`${yil} yılı öğrenci verileri silindi.`, 'success');
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function confirmDeleteYear(yil, cnt) {
+      document.getElementById('confirm-title').textContent = 'Yılı Sil';
+      document.getElementById('confirm-message').textContent = `${yil} yılını ve bu yıla ait ${cnt} öğrenci kaydını kalıcı olarak silmek istiyor musunuz?`;
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        YEARS = YEARS.filter(y => Number(y.yil) !== Number(yil));
+        EXAM_DATA = EXAM_DATA.filter(r => Number(r.yil) !== Number(yil));
+        saveYearsToStorage();
+        localStorage.setItem('rize_lgs_data_v1', JSON.stringify(EXAM_DATA));
+        if (sb) sb.from('yillar').delete().eq('yil', Number(yil)).then(() => {});
+        populateYearFilter();
+        renderYearsTable();
+        applyFilters();
+        closeModal('confirm-modal');
+        showToast(`${yil} yılı silindi.`, 'success');
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    // ------------------------------------------------------------------
+    // 9. USERS MANAGEMENT
+    // ------------------------------------------------------------------
+    function renderUsersTable() {
+      const q = (document.getElementById('user-search').value || '').toLowerCase();
+      const list = USERS.filter(u => `${u.kullanici_adi} ${u.ilce} ${u.kurum_adi} ${u.rol}`.toLowerCase().includes(q));
+      document.getElementById('users-table-body').innerHTML = list.map(u => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold uppercase text-[10px]">${u.rol}</span></td>
+          <td class="px-4 py-2.5 font-mono font-semibold">${u.kullanici_adi}</td>
+          <td class="px-4 py-2.5">${u.ilce || '-'}</td>
+          <td class="px-4 py-2.5">${u.kurum_adi || '-'}</td>
+          <td class="px-4 py-2.5 text-right">
+            <button onclick="openUserModal('${u.kullanici_adi}')" class="px-2 py-1 bg-blue-50 text-blue-700 rounded-lg font-semibold">Düzenle</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openUserModal(uname = null) {
+      document.getElementById('user-orig').value = uname || '';
+      if (uname) {
+        const u = USERS.find(x => x.kullanici_adi === uname);
+        document.getElementById('user-modal-title').textContent = 'Kullanıcı Düzenle';
+        document.getElementById('user-role').value = u.rol;
+        document.getElementById('user-username').value = u.kullanici_adi;
+        document.getElementById('user-password').value = u.sifre;
+        document.getElementById('user-district').value = u.ilce || '';
+        document.getElementById('user-code').value = u.kurum_kodu || '';
+        document.getElementById('user-name').value = u.kurum_adi || '';
+      } else {
+        document.getElementById('user-modal-title').textContent = 'Yeni Kullanıcı';
+        document.getElementById('user-form').reset();
+      }
+      document.getElementById('user-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('user-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const orig = document.getElementById('user-orig').value;
+      const rol = document.getElementById('user-role').value;
+      const newObj = {
+        rol,
+        kullanici_adi: document.getElementById('user-username').value.trim(),
+        sifre: document.getElementById('user-password').value.trim(),
+        il: 'RİZE',
+        ilce: document.getElementById('user-district').value.trim().toUpperCase(),
+        kurum_kodu: document.getElementById('user-code').value.trim(),
+        kurum_adi: document.getElementById('user-name').value.trim(),
+        tipi: 'Resmi',
+        yukleme_yetkisi: rol === 'admin',
+        izleme_yetkisi: true
+      };
+      if (orig) {
+        const idx = USERS.findIndex(x => x.kullanici_adi === orig);
+        if (idx >= 0) USERS[idx] = newObj;
+      } else {
+        USERS.push(newObj);
+      }
+      saveUsersToStorage();
+      if (sb) sb.from('kullanicilar').upsert([newObj], { onConflict: 'kullanici_adi' }).then(() => {});
+      rebuildSchoolMap();
+      renderUsersTable();
+      closeModal('user-modal');
+    });
+
+    // Arka planda Supabase ile senkronize ol
+    syncFromSupabase(true);
+  </script>
+</body>
+</html>
